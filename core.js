@@ -12,7 +12,19 @@ const fmtK=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e4?Math.round(n/1e3)+'k
 const fmtH=ms=>{const h=ms/36e5;return h>=100?fmtN(h)+' h':h>=1?h.toFixed(1)+' h':Math.round(ms/6e4)+' min'};
 const fmtD=t=>new Date(t).toLocaleDateString(undefined,{month:'short',year:'numeric'});
 const fmtDay=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-const appleUrl=q=>'https://music.apple.com/us/search?term='+encodeURIComponent(q);
+const PLAYERS={apple:['Apple Music',q=>'https://music.apple.com/search?term='+encodeURIComponent(q)],spotify:['Spotify',q=>'https://open.spotify.com/search/'+encodeURIComponent(q)],
+  youtube:['YouTube Music',q=>'https://music.youtube.com/search?q='+encodeURIComponent(q)],soundcloud:['SoundCloud',q=>'https://soundcloud.com/search?q='+encodeURIComponent(q)],
+  deezer:['Deezer',q=>'https://www.deezer.com/search/'+encodeURIComponent(q)],tidal:['Tidal',q=>'https://listen.tidal.com/search?q='+encodeURIComponent(q)]};
+let _player=null;
+function playerId(){ // the person's choice, else the service they've used most lately
+  if(prefs.player&&prefs.player!=='auto'&&PLAYERS[prefs.player])return prefs.player;
+  if(_player)return _player;
+  const c={};const map={S:'spotify',A:'apple'},vmap={Spotify:'spotify','Apple Music':'apple',YouTube:'youtube',SoundCloud:'soundcloud',Deezer:'deezer',Tidal:'tidal'};
+  const cut=(P.at(-1)?.t||0)-90*DAY;for(let i=P.length-1;i>=0&&P[i].t>=cut;i--){const id=vmap[P[i].v]||map[P[i].s];if(id)c[id]=(c[id]||0)+1}
+  _player=Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||'apple';return _player;
+}
+const playerName=()=>PLAYERS[playerId()][0];
+const appleUrl=q=>PLAYERS[playerId()][1](q); // (kept name: every "open" link goes through here)
 const msOf=p=>p.ms??p.d??EST;
 const blank=()=>({S:[],A:[],X:[],B:[],L:[]});
 
@@ -38,7 +50,7 @@ const lb=(arr,x)=>{let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;if(arr
 
 /* ---------- state ---------- */
 let RAW=blank(), META={demo:false}, P=[], IDX=null;
-const DEFAULT_PREFS={minSec:30,lfmKey:'',lfmUser:'',lbUser:'',lbToken:'',hl:2,pop:.4,seeds:40,known:3,fixes:{},likes:[],nopes:[],req:{},ob:{},themeChoice:'auto',vibe:null,cloud:true,share:true};
+const DEFAULT_PREFS={player:'auto',minSec:30,lfmKey:'',lfmUser:'',lbUser:'',lbToken:'',hl:2,pop:.4,seeds:40,known:3,fixes:{},likes:[],nopes:[],req:{},ob:{},themeChoice:'auto',vibe:null,cloud:true,share:true};
 let prefs={...DEFAULT_PREFS};
 const savePrefs=()=>kset('prefs',prefs);
 const NAMES=new Map();       // artistKey -> display name
@@ -69,7 +81,7 @@ function rebuild(){
   const keptB=[];for(const p of RAW.B){if(isDup(p)){dup.B++;continue}push(p,'B');keptB.push(p)}
   if(keptB.length&&RAW.L.length){for(const p of keptB)addT(normT(p.k),p.t);sortAll()}
   for(const p of RAW.L){if(isDup(p)){dup.L++;continue}push(p,'L')}
-  out.sort((x,y)=>x.t-y.t);P=out;NAMES.clear();
+  out.sort((x,y)=>x.t-y.t);P=out;NAMES.clear();_player=null;
   for(const [k,m] of nameCount){let best='',n=-1;for(const [d,c] of m)if(c>n){n=c;best=d}NAMES.set(k,best)}
   const art=new Map(),played=new Set(),months=new Map(),years=new Set();
   for(const p of P){
@@ -79,8 +91,12 @@ function rebuild(){
     o.ms+=msOf(p);o.n++;o.last=p.t;o.years.add(d.getFullYear());played.add(p.tk);
   }
   short.sort((x,y)=>x-y);
-  const ap=P.find(p=>p.s==='A');
-  IDX={art,played,months,short,dup,years:[...years].sort(),first:P[0]?.t,last:P.at(-1)?.t,switchT:ap?ap.t:null,
+  // a platform switch is only shown when the data shows one: one service stops around when the other starts
+  const span=r=>r.length?[r.reduce((m,p)=>p.t<m?p.t:m,Infinity),r.reduce((m,p)=>p.t>m?p.t:m,0)]:null;
+  const sS=span(RAW.S),sA=span(RAW.A);let sw=null;
+  if(sS&&sA&&RAW.S.length>100&&RAW.A.length>100){
+    if(sA[0]>sS[0]&&sS[1]<sA[0]+60*DAY)sw={t:sA[0],to:'Apple Music'};else if(sS[0]>sA[0]&&sA[1]<sS[0]+60*DAY)sw={t:sS[0],to:'Spotify'}}
+  IDX={art,played,months,short,dup,years:[...years].sort(),first:P[0]?.t,last:P.at(-1)?.t,switchT:sw?.t||null,switchTo:sw?.to||'',
        unknownA:RAW.A.filter(p=>!p.a&&!prefs.fixes[fixKey(p.k,p.b)]).length};
   if(typeof scheduleSync==='function')scheduleSync();
 }
@@ -239,6 +255,13 @@ async function restoreBackupData(j){
 }
 
 /* ---------- demo data (clearly labelled; replaced on first real import) ---------- */
+const isDemoPlay=p=>/^Demo track \d+$/.test(p.k||'')&&/demo album/.test(p.b||'');
+async function purgeDemo(){ // removes demo plays that leaked into real data (e.g. from an older cloud copy)
+  if(META.demo)return 0;let n=0;
+  for(const s of SRCS){const before=RAW[s].length;RAW[s]=RAW[s].filter(p=>!isDemoPlay(p));if(RAW[s].length!==before){n+=before-RAW[s].length;await kset('raw:'+s,RAW[s])}}
+  if(n){META.forcePush=true;prefs.vibe=null;await kset('meta',META);await savePrefs()}
+  return n;
+}
 async function exitDemo(){
   RAW=blank();META={...META,demo:false,forcePush:true};
   await Promise.all([...SRCS.map(s=>kset('raw:'+s,[])),kset('meta',META)]);rebuild();

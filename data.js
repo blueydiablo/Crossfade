@@ -35,23 +35,25 @@ function viewData(){
       <p class="chips"><button id="backup" ${P.length?'':'disabled'}>Download backup</button><button id="persist">Keep data on this device</button></p><p class="note" id="persistNote"></p></div>
     <div class="card"><h2>Settings</h2>
       <label class="f"><b>Count a play after <span id="msl">${prefs.minSec}</span> seconds</b><input type="range" id="min" min="0" max="90" step="5" value="${prefs.minSec}"><span>30s matches how Spotify and Apple count streams. Shorter plays are left out everywhere (scrobbles already follow their own rule).</span></label>
+      <label class="f" style="margin-top:16px"><b>Open songs in</b><select id="player"><option value="auto">Automatic (${esc(PLAYERS[(()=>{const k=prefs.player;prefs.player='auto';_player=null;const id=playerId();prefs.player=k;return id})()][0])})</option>${Object.entries(PLAYERS).map(([id,[n]])=>`<option value="${id}" ${prefs.player===id?'selected':''}>${esc(n)}</option>`).join('')}</select><span>Where “Open in…” buttons and song links take you.</span></label>
       <p style="margin-top:16px">${vibeChip()||'<a class="btn sm" href="#vibe">Choose a look</a>'}</p>
       <div class="chips" style="margin-top:12px"><a class="btn" href="#start">Setup guide</a><button id="demoBtn">Load demo data</button><button id="wipe">Erase everything</button></div>
       <p class="note" id="wipeQ" hidden>Erase all imported data, saved artists, keys and settings from this device? <button class="sm" id="wipeY">Yes, erase</button> <button class="sm" id="wipeN">Cancel</button></p>
       <details><summary>Where your data goes</summary><p class="note">Your files never leave this device; they're kept in this browser's storage. Outside requests go only to public music databases: ListenBrainz and MusicBrainz (artist names and IDs, your ListenBrainz username), and Last.fm if you add a key. Clearing this site's data in your browser removes everything.</p></details></div>
   </div></section>`;
   bindAccount();
+  $('#player').onchange=async e=>{prefs.player=e.target.value;_player=null;await savePrefs();toast('Songs will open in '+playerName())};
   const drop=$('#drop'),fi=$('#file'),done=()=>{computeVibe();render()};
   fi.onchange=()=>fi.files.length&&importFiles([...fi.files],done);
   drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
   drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');importFiles([...e.dataTransfer.files],done)};
   $$('[data-clear]').forEach(b=>b.onclick=async()=>{const s=b.dataset.clear;RAW[s]=[];META.forcePush=true;await kset('raw:'+s,[]);await kset('meta',META);rebuild();log('Removed '+SRC[s].n+' data.');render()});
-  $('#lbSave').onclick=async()=>{prefs.lbUser=$('#lbUser').value.trim();prefs.lbToken=$('#lbToken').value.trim();await savePrefs();log('Saved ListenBrainz settings.');render()};
+  $('#lbSave').onclick=async()=>{prefs.lbUser=$('#lbUser').value.trim();prefs.lbToken=$('#lbToken').value.trim();await savePrefs();log('Saved ListenBrainz settings.');startLive();render()};
   $('#lbSync').onclick=async e=>{e.target.disabled=true;log('Syncing ListenBrainz…');
     try{const r=await syncListenBrainz(n=>log('…'+fmtN(n)+' listens fetched'));rebuild();
       log('✓ ListenBrainz: '+fmtN(r.added)+' new listens.'+(r.fresh?' That covers your most recent plays; for your full history, drop a ListenBrainz export zip here.':''))}
     catch(err){log('ListenBrainz: '+(err.status===404?'user not found. Check the spelling.':err.message))}render()};
-  $('#lfmSave').onclick=async()=>{prefs.lfmKey=$('#lfmKey').value.trim();prefs.lfmUser=$('#lfmUser').value.trim();await savePrefs();log('Saved Last.fm settings.');render()};
+  $('#lfmSave').onclick=async()=>{prefs.lfmKey=$('#lfmKey').value.trim();prefs.lfmUser=$('#lfmUser').value.trim();await savePrefs();log('Saved Last.fm settings.');startLive();render()};
   $('#lfmImport').onclick=async e=>{e.target.disabled=true;log('Importing Last.fm scrobbles…');
     try{const n=await importLastfmScrobbles((p,t)=>{if(p%10===0||p===t)log('…page '+p+'/'+t)});rebuild();
       log('✓ Last.fm: '+fmtN(n)+' scrobbles. '+fmtN(IDX.dup.L)+' were already counted from other sources; '+fmtN(n-IDX.dup.L)+' fill gaps.')}

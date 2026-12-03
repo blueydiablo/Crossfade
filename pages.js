@@ -7,7 +7,7 @@ const aLink=(k,text)=>k==='?'?esc(text??aName(k)):`<a class="lnk" href="${artist
 
 function viewArtist(k){
   const o=IDX.art.get(k);
-  if(!o){main.innerHTML=`<section class="band"><div class="wrap"><h1>${esc(aName(k))}</h1><p class="lede">Not in your history yet.</p><p><a class="btn" href="${appleUrl(aName(k))}" target="_blank" rel="noopener">Open in Apple Music ↗</a></p></div></section>`;return}
+  if(!o){main.innerHTML=`<section class="band"><div class="wrap"><h1>${esc(aName(k))}</h1><p class="lede">Not in your history yet.</p><p><a class="btn" href="${appleUrl(aName(k))}" target="_blank" rel="noopener">Open in ${esc(playerName())} ↗</a></p></div></section>`;return}
   const name=aName(k),a=agg({ak:k}),songs=topN(a.T,'n',15),albums=topN(a.B,'ms',12);
   const rank=[...IDX.art.entries()].filter(([x])=>x!=='?').sort((x,y)=>y[1].ms-x[1].ms).findIndex(([x])=>x===k)+1;
   const yr=new Map();for(const p of P)if(p.ak===k){const y=new Date(p.t).getFullYear();let v=yr.get(y);if(!v)yr.set(y,v={S:0,A:0,X:0,B:0,L:0,t:0});v[p.s]+=msOf(p);v.t+=msOf(p)}
@@ -24,7 +24,7 @@ function viewArtist(k){
         <div class="tile"><small>Peak year</small><strong>${peak?peak[0]:'—'}</strong></div>
       </div>
       <div class="segs" style="height:8px;margin-top:14px">${segs({src:a.bySrc},a.ms)}</div>${legend()}
-      <p class="chips" style="margin-top:14px"><a class="btn on sm" href="${appleUrl(name)}" target="_blank" rel="noopener">Open in Apple Music ↗</a><a class="btn sm" href="#explore">Back to Explore</a></p></div>
+      <p class="chips" style="margin-top:14px"><a class="btn on sm" href="${appleUrl(name)}" target="_blank" rel="noopener">Open in ${esc(playerName())} ↗</a><a class="btn sm" href="#explore">Back to Explore</a></p></div>
   </div></section>
   <section class="band" style="padding-top:0"><div class="wrap cols">
     <div class="card"><h2>Your top songs</h2><p class="sub">Everything you've played by ${esc(name)}, most-played first.</p>
@@ -67,7 +67,7 @@ function viewAlbum(key){
     <div><p class="note" style="margin:0">Album · ${aLink(ak)}</p><h1>${esc(album)}</h1>
       <div class="tiles" style="margin-top:16px"><div class="tile"><small>Plays</small><strong>${fmtN(b.n)}</strong></div><div class="tile"><small>Time</small><strong>${fmtH(b.ms)}</strong></div>
         <div class="tile"><small>First</small><strong>${esc(fmtD(b.first))}</strong></div><div class="tile"><small>Last</small><strong>${esc(fmtD(b.last))}</strong></div></div>
-      <p class="chips" style="margin-top:14px"><a class="btn on sm" href="${appleUrl(name+' '+album)}" target="_blank" rel="noopener">Open in Apple Music ↗</a></p></div>
+      <p class="chips" style="margin-top:14px"><a class="btn on sm" href="${appleUrl(name+' '+album)}" target="_blank" rel="noopener">Open in ${esc(playerName())} ↗</a></p></div>
   </div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><div class="card"><h2>Songs you've played</h2>
     <ol class="rows">${tracks.map((t,i)=>`<li class="row"><span class="rk">${i+1}</span><div class="nm"><b>${extLink(appleUrl(name+' '+t.p.k),t.p.k)}</b><small>first ${esc(fmtD(t.first))} · last ${esc(fmtD(t.last))}</small><div class="segs">${segs(t,tracks[0].ms)}</div></div><span class="v">${fmtN(t.n)}×<small>${fmtH(t.ms)}</small></span></li>`).join('')}</ol></div></div></section>`;

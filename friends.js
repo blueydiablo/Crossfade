@@ -72,7 +72,7 @@ function paintFriends(me){
       ${c?`<div class="match"><b>${c.score}%</b><span>${esc(matchLabel(c.score))}</span></div>`:'<p class="note">No stats shared yet</p>'}
       ${s?.year?.artists?.[0]?`<p class="note" style="margin:8px 0 0">Lately: ${esc(s.year.artists.slice(0,3).map(a=>a[0]).join(', '))}</p>`:''}</div></a>`}).join('');
   box.innerHTML=`${FR.incoming.length?`<div class="card" style="margin-bottom:16px"><h3>Friend requests</h3>${FR.incoming.map(x=>`<div class="reqrow"><span><b>${esc(x.profile.display_name||x.profile.username)}</b> <span class="note">@${esc(x.profile.username)}</span></span><span class="chips"><button class="sm on" data-acc="${x.row.id}">Accept</button><button class="sm" data-del="${x.row.id}">Decline</button></span></div>`).join('')}</div>`:''}
-    ${FR.friends.length?`<div class="friends">${cards}</div>`:`<div class="card"><h3>No friends yet</h3><p class="sub">Send your girlfriend the invite. Once she signs up and you accept each other, you'll see how your taste lines up.</p></div>`}
+    ${FR.friends.length?`<div class="friends">${cards}</div>`:`<div class="card"><h3>No friends yet</h3><p class="sub">Tap “Invite someone” to send a friend your link, or add them by username. Once you've both accepted, you'll see how your taste lines up.</p></div>`}
     ${FR.outgoing.length?`<p class="note" style="margin-top:16px">Waiting for: ${FR.outgoing.map(x=>`@${esc(x.profile.username)} <button class="sm" data-del="${x.row.id}" style="min-height:28px">cancel</button>`).join(' ')}</p>`:''}`;
   hydrateArt(box);
   $$('[data-acc]').forEach(b=>b.onclick=async()=>{try{await acceptFriend(b.dataset.acc);await loadFriends();paintFriends(me)}catch(e){toast(e.message)}});

@@ -33,6 +33,7 @@ addEventListener('hashchange',()=>{render();if(location.hash!==lastView)scrollTo
   if(p){prefs={...DEFAULT_PREFS,...p};if(p.key&&!p.lfmKey)prefs.lfmKey=p.key;if(p.user&&!p.lfmUser)prefs.lfmUser=p.user}
   if(m)META=m;if(mb)for(const [k,v] of Object.entries(mb))MBMAP.set(k,v);if(caa)for(const [k,v] of Object.entries(caa))CAA.set(k,v);
   applyTheme(currentTheme());
+  const purged=await purgeDemo();if(purged)console.info('Removed '+purged+' leftover demo plays');
   rebuild();if(!P.length&&!prefs.lbUser&&!location.hash)history.replaceState(null,'','#start');render();
   try{await initAccount();if(USER)render()}catch(e){console.warn('account init',e)}
   if(P.length)setTimeout(()=>computeVibe(),1500);

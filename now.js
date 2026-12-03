@@ -29,7 +29,7 @@ function viewNow(){
       <h1 class="np-title">${t?esc(t.k):(USER||prefs.lbUser)?'Press play anywhere':'Connect a live source'}</h1>
       <p class="np-artist">${t?(known?aLink(ak,t.a):esc(t.a))+(t.b?` <span>· ${esc(t.b)}</span>`:''):(USER||prefs.lbUser)?'Crossfade is listening. Start a song on any connected service.':'Connect a service to stream your plays in live.'}</p>
       ${n?.dur?`<div class="np-bar"><i id="nowProg"></i></div><p class="np-time"><span id="nowElapsed">0:00</span><span>${fmtDur(n.dur)}</span></p>`:''}
-      ${t?`<p class="chips"><a class="btn on" href="${appleUrl(t.a+' '+t.k)}" target="_blank" rel="noopener">Open in Apple Music ↗</a>${known?`<a class="btn" href="${artistHref(ak)}">${esc(t.a)}</a>`:''}</p>`:''}
+      ${t?`<p class="chips"><a class="btn on" href="${appleUrl(t.a+' '+t.k)}" target="_blank" rel="noopener">Open in ${esc(playerName())} ↗</a>${known?`<a class="btn" href="${artistHref(ak)}">${esc(t.a)}</a>`:''}</p>`:''}
     </div>
     <div class="np-tiles">
       <div class="tile"><small>Today</small><strong><span id="liveMins">${fmtN(s.mins)}</span><em> min</em></strong><span class="note">${fmtN(s.plays)} plays${s.yMins?` · yesterday ${fmtN(s.yMins)}`:''}</span></div>

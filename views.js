@@ -19,8 +19,8 @@ function river(el){
       const label=new Date(Math.floor((m0+i)/12),(m0+i)%12,1).toLocaleDateString(undefined,{month:'short',year:'numeric'});
       for(const k of SRCS){const h=v[k]/36e5;if(!h)continue;s+=`<rect x="${x+.3}" y="${y(acc+h)}" width="${Math.max(bw-.6,.8)}" height="${y(acc)-y(acc+h)}" fill="${SRC[k].c}"><title>${esc(label)}: ${h.toFixed(1)} h on ${SRC[k].n}</title></rect>`;acc+=h}
       const yr=Math.floor((m0+i)/12);if((m0+i)%12===0&&yr%every===0)s+=`<text x="${x}" y="${H-6}" font-size="11" fill="var(--mute)">${narrow?"'"+String(yr).slice(2):yr}</text>`}
-    if(IDX.switchT&&RAW.S.length){const d=new Date(IDX.switchT),i=d.getFullYear()*12+d.getMonth()-m0,x=pad.l+i*bw,right=x<W*.45;
-      s+=`<line x1="${x}" x2="${x}" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${right?x+6:x-6}" y="${pad.t+8}" text-anchor="${right?'start':'end'}" font-size="12" font-weight="600" fill="var(--ink)">${narrow?'Apple Music':'Switched to Apple Music'}</text>`}
+    if(IDX.switchT){const d=new Date(IDX.switchT),i=d.getFullYear()*12+d.getMonth()-m0,x=pad.l+i*bw,right=x<W*.45;
+      s+=`<line x1="${x}" x2="${x}" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${right?x+6:x-6}" y="${pad.t+8}" text-anchor="${right?'start':'end'}" font-size="12" font-weight="600" fill="var(--ink)">${esc(narrow?IDX.switchTo:'Switched to '+IDX.switchTo)}</text>`}
     el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hours listened per month, by source">${s}</svg>`};
   draws.push(draw);ro.observe(el);draw();
 }
@@ -74,11 +74,11 @@ function viewOverview(){
 let WY=null;
 function viewWrapped(){
   const now=Date.now(),opts=[...IDX.years.map(y=>[String(y),String(y)]).reverse(),['last12','Last 12 months']];
-  if(IDX.switchT&&RAW.S.length)opts.push(['apple','Since switching']);
+  if(IDX.switchT)opts.push(['apple','Since switching']);
   if(!WY)WY=String(IDX.years.at(-1));
   let from,to,title;
   if(WY==='last12'){from=now-365*DAY;to=Infinity;title='Your last 12 months'}
-  else if(WY==='apple'){from=IDX.switchT;to=Infinity;title='Since you switched to Apple Music'}
+  else if(WY==='apple'){from=IDX.switchT;to=Infinity;title='Since you switched to '+IDX.switchTo}
   else{from=new Date(+WY,0,1).getTime();to=new Date(+WY+1,0,1).getTime();title='Your '+WY+', wrapped'}
   const a=agg({from,to}),tA=topN(a.A,'ms',10,true),tT=topN(a.T,'ms',10,true),tB=topN(a.B,'ms',5,true);
   const fresh=topN(new Map([...a.A].filter(([k])=>k!=='?'&&IDX.art.get(k).first>=from)),'ms',5);
@@ -123,7 +123,7 @@ function viewExplore(){
   let list=[...M.values()].sort((x,y)=>y[E.by]-x[E.by]);
   if(q)list=list.filter(o=>strip(E.kind==='A'?aName(o.k):(o.p.k+' '+o.p.b+' '+aName(o.p.ak))).includes(q));
   const shown=list.slice(0,E.limit),max=list[0]?.[E.by]||1;
-  const ranges=[['all','All time'],['7','7 days'],['30','30 days'],['90','90 days'],['365','12 months'],...(IDX.switchT&&RAW.S.length?[['apple','Since switch']]:[]),...IDX.years.slice().reverse().map(y=>[String(y),String(y)])];
+  const ranges=[['all','All time'],['7','7 days'],['30','30 days'],['90','90 days'],['365','12 months'],...(IDX.switchT?[['apple','Since switch']]:[]),...IDX.years.slice().reverse().map(y=>[String(y),String(y)])];
   main.innerHTML=`<section class="band"><div class="wrap">
     <h1>Explore everything</h1><p class="lede">${fmtN(a.n)} plays and ${fmtH(a.ms)} in this view. Tap anything to open its page.</p>
     <div class="ctl">
@@ -157,4 +157,4 @@ function detail(ak,from,to){
   const ym=Math.max(1,...yr.values());
   return `<tr class="detail"><td colspan="6"><div class="cols"><div><h3>Top songs in this period</h3><ol class="tt">${tt.map(o=>`<li>${extLink(appleUrl(aName(ak)+' '+o.p.k),o.p.k)} <span class="note">· ${fmtN(o.n)} plays</span></li>`).join('')}</ol></div>
     <div><h3>Every year</h3>${IDX.years.map(y=>`<div style="display:grid;grid-template-columns:3.2em 1fr 4.5em;gap:8px;align-items:center;font-size:13px"><span>${y}</span><div class="segs" style="margin:0"><i style="width:${(yr.get(y)||0)/ym*100}%;background:var(--ink)"></i></div><span class="v">${fmtH(yr.get(y)||0)}</span></div>`).join('')}
-    <p><a class="btn sm" href="${appleUrl(aName(ak))}" target="_blank" rel="noopener">Open in Apple Music ↗</a></p></div></div></td></tr>`}
+    <p><a class="btn sm" href="${appleUrl(aName(ak))}" target="_blank" rel="noopener">Open in ${esc(playerName())} ↗</a></p></div></div></td></tr>`}

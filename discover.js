@@ -167,7 +167,7 @@ function discoverResults(shown,redis,oldT,canSongs){
       ${(c.tags||[]).length?`<div class="chips">${c.tags.slice(0,4).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
       <p class="why" style="margin:0">Because you play ${why.length>1?why.slice(0,-1).join(', ')+' and '+why.at(-1):why[0]}${c.heard?` · you've played them ${c.heard}×`:''}</p>
       ${c.bio?`<p class="note" style="margin:0">${esc(c.bio)}</p>`:''}<div class="ttb"></div>
-      <div class="acts"><a class="btn sm on" href="${appleUrl(c.name)}" target="_blank" rel="noopener">Apple Music ↗</a>${canSongs?`<button class="sm" data-tt="${esc(c.name)}" data-mbid="${esc(c.mbid||'')}">Top songs</button>`:''}<button class="sm" data-like="${esc(c.name)}">Save</button><button class="sm" data-nope="${esc(c.name)}">Not for me</button></div></div>`}).join('')}</div>
+      <div class="acts"><a class="btn sm on" href="${appleUrl(c.name)}" target="_blank" rel="noopener">${esc(playerName())} ↗</a>${canSongs?`<button class="sm" data-tt="${esc(c.name)}" data-mbid="${esc(c.mbid||'')}">Top songs</button>`:''}<button class="sm" data-like="${esc(c.name)}">Save</button><button class="sm" data-nope="${esc(c.name)}">Not for me</button></div></div>`}).join('')}</div>
     <p class="note" style="margin-top:16px">Similarity from ${D.srcs.map(s=>s==='lb'?'ListenBrainz':'Last.fm').join(' + ')}; artist details from MusicBrainz.</p>`;
   return saved||'<p class="note">Pick a mode above. <b>New artists</b> branches out from your favourites; <b>New releases</b> shows what your artists just put out.</p>';
 }

@@ -51,7 +51,7 @@ async function gunz(blob){return await new Response(blob.stream().pipeThrough(ne
 function mergeRaw(remote){
   let added=0;
   for(const s of SRCS){const have=new Set(RAW[s].map(p=>p.t+'|'+p.k));
-    for(const p of remote.RAW?.[s]||[]){const k=p.t+'|'+p.k;if(!have.has(k)){have.add(k);RAW[s].push(p);added++}}
+    for(const p of remote.RAW?.[s]||[]){if(isDemoPlay(p))continue;const k=p.t+'|'+p.k;if(!have.has(k)){have.add(k);RAW[s].push(p);added++}}
     RAW[s].sort((a,b)=>a.t-b.t)}
   const rp=remote.prefs||{};
   prefs.likes=[...new Set([...prefs.likes,...(rp.likes||[])])];prefs.nopes=[...new Set([...prefs.nopes,...(rp.nopes||[])])];
