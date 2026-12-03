@@ -124,12 +124,17 @@ function viewConnect(){
     </div>
     <div class="card conn"><div class="conn-h"><span class="logo" style="background:#fa2d48">♪</span><div><h2>Apple Music</h2><p class="sub">Through ListenBrainz, because Apple doesn't let any website see what you play.</p></div></div>
       <div class="disclaimer"><b>ListenBrainz is only used for Apple Music.</b> Spotify connects straight to Crossfade. ListenBrainz is a free, open, non-profit service that simply carries your Apple Music plays across.</div>
-      <div class="flow"><span>Apple Music</span><i>→</i><span>iPhone scrobbler app</span><i>→</i><span>ListenBrainz</span><i>→</i><span class="me">Crossfade</span></div>
-      <ol class="steps"><li>Create a free account at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>.</li>
-        <li>On your iPhone, install a free app that sends Apple Music plays to ListenBrainz, such as <b>FastScrobbler</b>, <b>ListenBrief</b> or <b>Scrobbler for ListenBrainz</b>, and connect it to your ListenBrainz account.</li>
-        <li>Enter your ListenBrainz username here:</li></ol>
+      <div class="flow"><span>Apple Music</span><i>→</i><span>Scrobbler for ListenBrainz</span><i>→</i><span>ListenBrainz</span><i>→</i><span class="me">Crossfade</span></div>
+      <ol class="steps">
+        <li><b>Make a ListenBrainz account.</b> Free at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>.</li>
+        <li><b>Install Scrobbler for ListenBrainz</b> (free) from the App Store on your iPhone.</li>
+        <li><b>Copy your ListenBrainz token.</b> Sign in at <a href="https://listenbrainz.org/settings/" target="_blank" rel="noopener">listenbrainz.org/settings</a>, find <b>User token</b> and tap copy. It's a long code of letters and numbers.</li>
+        <li><b>Connect the app.</b> Open Scrobbler for ListenBrainz, go to where it asks for your ListenBrainz token, paste it in and save. Allow access to Apple Music if it asks.</li>
+        <li><b>Turn on Background App Refresh</b> for it: iPhone Settings → General → Background App Refresh.</li>
+        <li><b>Enter your ListenBrainz username here:</b></li></ol>
       <div class="inline" style="max-width:460px"><input id="cLb" placeholder="ListenBrainz username" autocapitalize="off" value="${esc(prefs.lbUser||'')}"><button class="sm on" id="cLbSave">Save</button></div>
-      <p class="note">Apple Music plays appear a minute or two after they finish, with no instant “playing now”. That's Apple's limit, not Crossfade's. ${lbLast?`<span class="pill ok">Receiving · last play ${esc(ago(lbLast))}</span>`:''}</p>
+      <p class="note">Keep your token private; it works like a password for your ListenBrainz account. Crossfade never needs it for Apple Music.</p>
+      <p class="note">Apple Music plays appear a few minutes after each song finishes, with no instant “playing now”; that's Apple's limit, not Crossfade's. iPhone apps can't run all the time, so if plays seem late, open Scrobbler for ListenBrainz for a moment to send them. Your music plays normally either way. ${lbLast?`<span class="pill ok">Receiving · last play ${esc(ago(lbLast))}</span>`:''}</p>
     </div>
     `}
   </div></section>`;
