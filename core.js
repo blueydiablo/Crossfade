@@ -4,7 +4,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAY=864e5, YEAR=365.25*DAY, EST=210000; // EST: assumed length of a scrobble with no duration
-const SRC={S:{n:'Spotify',c:'var(--sp)'},A:{n:'Apple Music',c:'var(--am)'},X:{n:'Crossfade Live',c:'var(--cx)'},B:{n:'Apple Music (ListenBrainz)',c:'var(--lb)'}};
+const SRC={S:{n:'Spotify',c:'var(--sp)'},A:{n:'Apple Music',c:'var(--am)'},X:{n:'Crossfade Live',c:'var(--cx)'},B:{n:'ListenBrainz',c:'var(--lb)'}};
 const SRCS=['S','A','X','B'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fmtN=n=>Math.round(n).toLocaleString();

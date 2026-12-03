@@ -11,7 +11,7 @@ const extLink=(href,text)=>`<a href="${esc(href)}" target="_blank" rel="noopener
 function river(el){
   const ms=[...IDX.months.keys()];if(!ms.length)return;const m0=Math.min(...ms),m1=Math.max(...ms);
   const draw=()=>{const W=el.clientWidth,H=el.clientHeight,narrow=W<520,pad={l:narrow?30:40,r:6,t:16,b:24},n=m1-m0+1,bw=(W-pad.l-pad.r)/n;
-    let max=0;for(const v of IDX.months.values())max=Math.max(max,v.S+v.A+v.B+v.L);max=max/36e5||1;
+    let max=0;for(const v of IDX.months.values())max=Math.max(max,SRCS.reduce((t,k)=>t+(v[k]||0),0));max=max/36e5||1;
     const step=max>160?80:max>80?40:max>40?20:max>20?10:5,y=h=>H-pad.b-(h/max)*(H-pad.t-pad.b);let s='';
     for(let g=0;g<=max;g+=step)s+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${pad.l-6}" y="${y(g)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${g}h</text>`;
     const yrs=Math.ceil(n/12),every=narrow?(yrs>8?3:2):(yrs>14?2:1);

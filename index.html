@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=15">
+<link rel="stylesheet" href="app.css?v=16">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -38,26 +38,26 @@
 <div id="mini" class="mini" hidden></div>
 <div id="toast" class="toast" hidden></div>
 
-<script src="jszip.min.js?v=15"></script>
-<script src="papaparse.min.js?v=15"></script>
-<script src="core.js?v=15"></script>
-<script src="sources.js?v=15"></script>
-<script src="art.js?v=15"></script>
-<script src="theme.js?v=15"></script>
-<script src="views.js?v=15"></script>
-<script src="pages.js?v=15"></script>
-<script src="story.js?v=15"></script>
-<script src="onboard.js?v=15"></script>
-<script src="config.js?v=15"></script>
-<script src="supabase.js?v=15"></script>
-<script src="account.js?v=15"></script>
-<script src="friends.js?v=15"></script>
-<script src="live.js?v=15"></script>
-<script src="livehub.js?v=15"></script>
-<script src="now.js?v=15"></script>
-<script src="discover.js?v=15"></script>
-<script src="data.js?v=15"></script>
-<script src="main.js?v=15"></script>
+<script src="jszip.min.js?v=16"></script>
+<script src="papaparse.min.js?v=16"></script>
+<script src="core.js?v=16"></script>
+<script src="sources.js?v=16"></script>
+<script src="art.js?v=16"></script>
+<script src="theme.js?v=16"></script>
+<script src="views.js?v=16"></script>
+<script src="pages.js?v=16"></script>
+<script src="story.js?v=16"></script>
+<script src="onboard.js?v=16"></script>
+<script src="config.js?v=16"></script>
+<script src="supabase.js?v=16"></script>
+<script src="account.js?v=16"></script>
+<script src="friends.js?v=16"></script>
+<script src="live.js?v=16"></script>
+<script src="livehub.js?v=16"></script>
+<script src="now.js?v=16"></script>
+<script src="discover.js?v=16"></script>
+<script src="data.js?v=16"></script>
+<script src="main.js?v=16"></script>
 <script>setTimeout(function(){var m=document.getElementById('main');if(!m||!/Loading your listening history/.test(m.textContent))return;
 m.innerHTML='<section class="band"><div class="wrap"><h1>Crossfade didn\'t finish loading</h1><p class="lede">Your browser probably kept part of an older version. This clears it (your music data stays).</p><p><button id="cfFix" class="on">Fix and reload</button></p></div></section>';
 document.getElementById('cfFix').onclick=async function(){try{if(navigator.serviceWorker){var rs=await navigator.serviceWorker.getRegistrations();for(var i=0;i<rs.length;i++)await rs[i].unregister()}if(window.caches){var ks=await caches.keys();for(var j=0;j<ks.length;j++)await caches.delete(ks[j])}}catch(e){}location.reload()}},8000)</script>
