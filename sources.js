@@ -73,7 +73,7 @@ async function syncListenBrainz(onPage){
   }
   const seen=new Set(RAW.B.map(p=>p.t+'|'+p.k));let added=0;
   for(const p of got){const k=p.t+'|'+p.k;if(seen.has(k))continue;seen.add(k);RAW.B.push(p);added++}
-  RAW.B.sort((a,b)=>a.t-b.t);await kset('raw:B',RAW.B);await saveMb();
+  RAW.B.sort((a,b)=>a.t-b.t);await kset('raw:B',RAW.B);await saveMb();await saveCaa();
   return {added,fresh:!have};
 }
 

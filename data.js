@@ -34,11 +34,12 @@ function viewData(){
       <p class="chips"><button id="backup" ${P.length?'':'disabled'}>Download backup</button><button id="persist">Keep data on this device</button></p><p class="note" id="persistNote"></p></div>
     <div class="card"><h2>Settings</h2>
       <label class="f"><b>Count a play after <span id="msl">${prefs.minSec}</span> seconds</b><input type="range" id="min" min="0" max="90" step="5" value="${prefs.minSec}"><span>30s matches how Spotify and Apple count streams. Shorter plays are left out everywhere (scrobbles already follow their own rule).</span></label>
-      <div class="chips" style="margin-top:16px"><button id="demoBtn">Load demo data</button><button id="wipe">Erase everything</button></div>
+      <p style="margin-top:16px">${vibeChip()||'<a class="btn sm" href="#vibe">Choose a look</a>'}</p>
+      <div class="chips" style="margin-top:12px"><a class="btn" href="#start">Setup guide</a><button id="demoBtn">Load demo data</button><button id="wipe">Erase everything</button></div>
       <p class="note" id="wipeQ" hidden>Erase all imported data, saved artists, keys and settings from this device? <button class="sm" id="wipeY">Yes, erase</button> <button class="sm" id="wipeN">Cancel</button></p>
       <details><summary>Where your data goes</summary><p class="note">Your files never leave this device; they're kept in this browser's storage. Outside requests go only to public music databases: ListenBrainz and MusicBrainz (artist names and IDs, your ListenBrainz username), and Last.fm if you add a key. Clearing this site's data in your browser removes everything.</p></details></div>
   </div></section>`;
-  const drop=$('#drop'),fi=$('#file'),done=()=>render();
+  const drop=$('#drop'),fi=$('#file'),done=()=>{computeVibe();render()};
   fi.onchange=()=>fi.files.length&&importFiles([...fi.files],done);
   drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
   drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');importFiles([...e.dataTransfer.files],done)};

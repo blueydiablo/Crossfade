@@ -38,7 +38,7 @@ const lb=(arr,x)=>{let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;if(arr
 
 /* ---------- state ---------- */
 let RAW=blank(), META={demo:false}, P=[], IDX=null;
-const DEFAULT_PREFS={minSec:30,lfmKey:'',lfmUser:'',lbUser:'',lbToken:'',hl:2,pop:.4,seeds:40,known:3,fixes:{},likes:[],nopes:[]};
+const DEFAULT_PREFS={minSec:30,lfmKey:'',lfmUser:'',lbUser:'',lbToken:'',hl:2,pop:.4,seeds:40,known:3,fixes:{},likes:[],nopes:[],req:{},ob:{},themeChoice:'auto',vibe:null};
 let prefs={...DEFAULT_PREFS};
 const savePrefs=()=>kset('prefs',prefs);
 const NAMES=new Map();       // artistKey -> display name
@@ -120,6 +120,7 @@ function lbListen(x){
   const arts=mm.artists||[];
   if(arts.length){for(const a of arts)if(a.artist_mbid&&a.artist_credit_name){const k=normA(a.artist_credit_name);if(!MBMAP.has(k))MBMAP.set(k,a.artist_mbid)}}
   else if(mm.artist_mbids?.length===1){const k=normA(m.artist_name);if(!MBMAP.has(k))MBMAP.set(k,mm.artist_mbids[0])}
+  if(mm.caa_id&&mm.caa_release_mbid&&m.release_name){const ck=albumKey(m.artist_name,m.release_name);if(!CAA.has(ck))CAA.set(ck,`https://coverartarchive.org/release/${mm.caa_release_mbid}/${mm.caa_id}-500.jpg`)}
   const d=+ai.duration_ms||(+ai.duration?ai.duration*1000:0)||null;
   return {t:Math.round(+x.listened_at*1000),a:m.artist_name,k:m.track_name,b:m.release_name||'',ms:null,d,sk:0};
 }
@@ -195,7 +196,8 @@ async function importFiles(files,after){
   if(lbRows.length){
     // an export replaces older ListenBrainz data but keeps anything synced after it
     const maxT=lbRows.reduce((m,p)=>p.t>m?p.t:m,0);
-    RAW.B=dedupe(lbRows.concat(RAW.B.filter(p=>p.t>maxT)));await kset('raw:B',RAW.B);await saveMb();
+    RAW.B=dedupe(lbRows.concat(RAW.B.filter(p=>p.t>maxT)));await kset('raw:B',RAW.B);await saveMb();await saveCaa();
+    if(lbRows.length>500){prefs.ob={...prefs.ob,lbx:true};await savePrefs()}
     rebuild();log('✓ ListenBrainz: '+fmtN(RAW.B.length)+' listens. '+fmtN(IDX.dup.B)+' are already in your Spotify/Apple data and are skipped; the rest fill gaps.');
   }
   if(!sp.length&&!apRows.length&&!lbRows.length&&items.length)log('No listening history found in those files. Expected Spotify Streaming_History_Audio_*.json, Apple “Play Activity” CSV, or a ListenBrainz export zip.');

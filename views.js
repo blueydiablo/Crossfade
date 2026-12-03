@@ -24,13 +24,17 @@ function river(el){
     el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hours listened per month, by source">${s}</svg>`};
   draws.push(draw);ro.observe(el);draw();
 }
+const songArt=(artist,track,album,size='sm')=>album?albumArt(artist,album,size):artTile('t',artist,track,size);
 function rows(list,kind){const max=list[0]?.ms||1;return `<ol class="rows">${list.map((o,i)=>{
-  const t=kind==='A'?aName(o.k):kind==='T'?o.p.k:o.p.b,sub=kind==='A'?fmtN(o.n)+' plays':aName(o.p.ak);
-  return `<li class="row"><span class="rk">${i+1}</span><div class="nm"><b>${esc(t)}</b><small>${esc(sub)}</small><div class="segs">${segs(o,max)}</div></div><span class="v">${fmtH(o.ms)}${kind!=='A'?`<small>${fmtN(o.n)} plays</small>`:''}</span></li>`}).join('')}</ol>`}
+  const ak=kind==='A'?o.k:o.p.ak,artist=aName(ak);
+  const t=kind==='A'?aLink(o.k):kind==='T'?esc(o.p.k):`<a class="lnk" href="${albumHref(o.k)}">${esc(o.p.b)}</a>`;
+  const sub=kind==='A'?fmtN(o.n)+' plays':aLink(ak);
+  const art=kind==='A'?artistArt(o.k,'sm'):kind==='B'?albumArt(artist,o.p.b,'sm'):songArt(artist,o.p.k,o.p.b);
+  return `<li class="row art-row"><span class="rk">${i+1}</span>${art}<div class="nm"><b>${t}</b><small>${sub}</small><div class="segs">${segs(o,max)}</div></div><span class="v">${fmtH(o.ms)}${kind!=='A'?`<small>${fmtN(o.n)} plays</small>`:''}</span></li>`}).join('')}</ol>`}
 
 function emptyView(){return `<section class="band"><div class="wrap empty"><h1>Your music, minus the algorithm.</h1>
   <p class="lede" style="margin-inline:auto">Crossfade merges your Spotify, Apple Music, ListenBrainz and Last.fm history into one set of stats, then finds new music from open listening data, with no platform deciding what you hear. Everything stays on this device.</p>
-  <div class="chips"><a class="btn on" href="#data">Import my history</a><button id="demoBtn">Try it with demo data</button></div></div></section>`}
+  <div class="chips"><a class="btn on" href="#start">Get started</a><button id="demoBtn">Try it with demo data</button></div></div></section>`}
 
 function recentCard(){
   const now=Date.now(),a=agg({from:now-7*DAY}),prev=agg({from:now-14*DAY,to:now-7*DAY});
@@ -47,7 +51,7 @@ function viewOverview(){
   const forgot=[...IDX.art.entries()].filter(([k,o])=>k!=='?'&&o.last<now-365*DAY).sort((x,y)=>y[1].ms-x[1].ms).slice(0,10);
   const yA=agg({from:new Date(new Date().getFullYear(),0,1).getTime()});
   main.innerHTML=`<section class="band"><div class="wrap">
-    <h1>${fmtN(a.ms/36e5)} hours of music since ${esc(fmtD(IDX.first))}</h1>
+    ${vibeChip()}<h1>${fmtN(a.ms/36e5)} hours of music since ${esc(fmtD(IDX.first))}</h1>
     <p class="lede">${fmtN(a.n)} plays of ${fmtN(a.T.size)} songs by ${fmtN(a.A.size)} artists across ${yrs.toFixed(1)} years. Every bar is split by where you actually listened.</p>
     <div class="fig" id="river" style="margin-top:20px"></div>${legend()}
     <div class="tiles">
@@ -57,12 +61,12 @@ function viewOverview(){
       ${SRCS.filter(s=>a.bySrc[s]).map(s=>`<div class="tile"><small>On ${SRC[s].n}</small><strong>${fmtH(a.bySrc[s])}</strong></div>`).join('')}
     </div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap" style="display:grid;gap:clamp(16px,3vw,40px)">
-    ${recentCard()}
+    ${setupCard()}${recentCard()}
     <div class="cols">
     <div class="card"><h2>All-time artists</h2><p class="sub">Ranked by listening time on every source combined.</p>${rows(topN(a.A,'ms',15,true),'A')}</div>
     <div class="card"><h2>All-time songs</h2><p class="sub">The same song on different platforms counts once, even with different titles.</p>${rows(topN(a.T,'ms',15,true),'T')}</div>
-    <div class="card"><h2>Ride or die</h2><p class="sub">Artists you've played in the most different years.</p><ol class="rows">${ride.map(([k,o],i)=>`<li class="row"><span class="rk">${i+1}</span><div class="nm"><b>${esc(aName(k))}</b><small>${[...o.years].sort().join(', ')}</small></div><span class="v">${o.years.size} yrs</span></li>`).join('')}</ol></div>
-    <div class="card"><h2>Forgotten favourites</h2><p class="sub">Big names in your history you haven't played in a year or more.</p><ol class="rows">${forgot.map(([k,o],i)=>`<li class="row"><span class="rk">${i+1}</span><div class="nm"><b>${extLink(appleUrl(aName(k)),aName(k))}</b><small>Last played ${esc(fmtD(o.last))}</small></div><span class="v">${fmtH(o.ms)}</span></li>`).join('')||'<li class="note">Nothing yet.</li>'}</ol></div>
+    <div class="card"><h2>Ride or die</h2><p class="sub">Artists you've played in the most different years.</p><ol class="rows">${ride.map(([k,o],i)=>`<li class="row art-row"><span class="rk">${i+1}</span>${artistArt(k,'sm')}<div class="nm"><b>${aLink(k)}</b><small>${[...o.years].sort().join(', ')}</small></div><span class="v">${o.years.size} yrs</span></li>`).join('')}</ol></div>
+    <div class="card"><h2>Forgotten favourites</h2><p class="sub">Big names in your history you haven't played in a year or more.</p><ol class="rows">${forgot.map(([k,o],i)=>`<li class="row art-row"><span class="rk">${i+1}</span>${artistArt(k,'sm')}<div class="nm"><b>${aLink(k)}</b><small>Last played ${esc(fmtD(o.last))}</small></div><span class="v">${fmtH(o.ms)}</span></li>`).join('')||'<li class="note">Nothing yet.</li>'}</ol></div>
   </div></div></section>`;
   river($('#river'));
 }
@@ -87,11 +91,11 @@ function viewWrapped(){
   const hmax=Math.max(1,...heat.flat()),mks=[...mon.keys()].sort((x,y)=>x-y),mmax=Math.max(1,...mon.values()),top1=tA[0];
   main.innerHTML=`<section class="band"><div class="wrap">
     <div class="chips scroll" role="group" aria-label="Period">${opts.map(([v,l])=>`<button class="sm ${v===WY?'on':''}" data-wy="${esc(v)}">${esc(l)}</button>`).join('')}</div>
-    <h1 style="margin-top:22px">${esc(title)}</h1>
+    <div class="wtitle"><h1>${esc(title)}</h1>${a.n?'<button class="go" id="storyBtn">▶ Play your story</button>':''}</div>
     ${a.n?`<div class="wgrid">
       <div class="card"><p class="sub">Minutes listened</p><div class="big">${fmtN(a.ms/6e4)}</div><p class="note">${fmtN(a.n)} plays · ${fmtN(a.A.size)} artists · ${fmtN(a.T.size)} songs · ${skipRate(a,from,to)} skipped</p>
         <div class="segs" style="height:10px">${segs({src:a.bySrc},a.ms)}</div>${legend()}</div>
-      <div class="card"><p class="sub">Top artist</p><div class="big" style="font-size:clamp(30px,5vw,56px)">${esc(top1?aName(top1.k):'—')}</div>
+      <div class="card"><p class="sub">Top artist</p>${top1?`<div style="display:flex;gap:16px;align-items:center">${artistArt(top1.k,'lg')}<div class="big" style="font-size:clamp(28px,4.5vw,52px)">${aLink(top1.k)}</div></div>`:'<div class="big">—</div>'}
         <p class="note">${top1?`${fmtH(top1.ms)}, ${(top1.ms/a.ms*100).toFixed(1)}% of everything you played`:''}</p>
         ${obs&&obs.n>2?`<p class="note"><b style="color:var(--ink)">Most obsessive day:</b> ${obs.n} plays of “${esc(obs.p.k)}” on ${esc(fmtDay(obs.d))}</p>`:''}</div>
       <div class="card"><h3>Top artists</h3>${rows(tA,'A')}</div>
@@ -105,6 +109,7 @@ function viewWrapped(){
     </div>`:'<p class="lede">No plays in this period.</p>'}
   </div></section>`;
   $$('[data-wy]').forEach(b=>b.onclick=()=>{WY=b.dataset.wy;render()});
+  const sb=$('#storyBtn');if(sb)sb.onclick=()=>openStory(from,to,title,WY==='last12'?'The last 12 months':WY==='apple'?'Since you switched':'January to December '+WY);
 }
 
 const E={range:'all',src:'',kind:'A',by:'ms',q:'',limit:100,open:null,from:'',to:''};
@@ -120,7 +125,7 @@ function viewExplore(){
   const shown=list.slice(0,E.limit),max=list[0]?.[E.by]||1;
   const ranges=[['all','All time'],['7','7 days'],['30','30 days'],['90','90 days'],['365','12 months'],...(IDX.switchT&&RAW.S.length?[['apple','Since switch']]:[]),...IDX.years.slice().reverse().map(y=>[String(y),String(y)])];
   main.innerHTML=`<section class="band"><div class="wrap">
-    <h1>Explore everything</h1><p class="lede">${fmtN(a.n)} plays and ${fmtH(a.ms)} in this view. Tap an artist to see their songs and years.</p>
+    <h1>Explore everything</h1><p class="lede">${fmtN(a.n)} plays and ${fmtH(a.ms)} in this view. Tap anything to open its page.</p>
     <div class="ctl">
       <label class="f"><b>Period</b><select id="eR">${ranges.map(([v,l])=>`<option value="${v}" ${v===E.range?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
       <label class="f"><b>Custom from / to</b><span style="display:flex;gap:6px"><input type="date" id="eF" value="${esc(E.from)}"><input type="date" id="eT" value="${esc(E.to)}"></span></label>
@@ -131,8 +136,10 @@ function viewExplore(){
       <span style="flex:1"></span>${[['ms','By time'],['n','By plays']].map(([k,l])=>`<button class="sm ${E.by===k?'on':''}" data-by="${k}">${l}</button>`).join('')}</div>
     <div class="card" style="margin-top:16px;padding-block:8px"><table class="stack"><thead><tr><th class="n">#</th><th>${E.kind==='A'?'Artist':E.kind==='T'?'Song':'Album'}</th><th class="n">Plays</th><th class="n">Time</th><th class="n">First</th><th class="n">Last</th></tr></thead><tbody>
     ${shown.map((o,i)=>{const nm=E.kind==='A'?aName(o.k):E.kind==='T'?o.p.k:o.p.b,sub=E.kind==='A'?'':aName(o.p.ak);
-      const r=`<tr class="${E.kind==='A'?'click':''}" data-ak="${esc(o.k)}"><td class="n">${i+1}</td><td><b>${esc(nm)}</b>${sub?`<br><small class="note">${esc(sub)}</small>`:''}<div class="segs">${segs(o,o.ms*max/(o[E.by]||1))}</div></td><td class="n">${fmtN(o.n)}</td><td class="n">${fmtH(o.ms)}</td><td class="n">${esc(fmtD(o.first))}</td><td class="n">${esc(fmtD(o.last))}</td></tr>`;
-      return r+(E.kind==='A'&&E.open===o.k?detail(o.k,from,to):'')}).join('')}
+      const href=E.kind==='A'?artistHref(o.k):E.kind==='B'?albumHref(o.k):artistHref(o.p.ak);
+      const art=E.kind==='A'?artistArt(o.k,'sm'):E.kind==='B'?albumArt(aName(o.p.ak),o.p.b,'sm'):songArt(aName(o.p.ak),o.p.k,o.p.b);
+      const r=`<tr class="click" data-href="${esc(href)}"><td class="n">${i+1}</td><td><div class="tcell">${art}<div><b>${esc(nm)}</b>${sub?`<br><small class="note">${esc(sub)}</small>`:''}</div></div><div class="segs">${segs(o,o.ms*max/(o[E.by]||1))}</div></td><td class="n">${fmtN(o.n)}</td><td class="n">${fmtH(o.ms)}</td><td class="n">${esc(fmtD(o.first))}</td><td class="n">${esc(fmtD(o.last))}</td></tr>`;
+      return r}).join('')}
     </tbody></table>${list.length>E.limit?`<p><button id="more">Show more (${fmtN(list.length-E.limit)} left)</button></p>`:''}</div>
   </div></section>`;
   const set=(k,v)=>{E[k]=v;E.limit=100;render()};
@@ -141,7 +148,7 @@ function viewExplore(){
   let qt;$('#eQ').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{E.q=e.target.value;E.limit=100;render();const i=$('#eQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)};
   $$('[data-k]').forEach(b=>b.onclick=()=>{E.open=null;set('kind',b.dataset.k)});
   $$('[data-by]').forEach(b=>b.onclick=()=>set('by',b.dataset.by));
-  $$('tr.click').forEach(r=>r.onclick=()=>{E.open=E.open===r.dataset.ak?null:r.dataset.ak;const y=scrollY;render();scrollTo(0,y)});
+  $$('tr.click').forEach(r=>r.onclick=e=>{if(e.target.closest('a'))return;location.hash=r.dataset.href});
   const m=$('#more');if(m)m.onclick=()=>{E.limit+=200;const y=scrollY;render();scrollTo(0,y)};
 }
 function detail(ak,from,to){

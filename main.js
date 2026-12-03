@@ -3,24 +3,34 @@
 
 function render(){
   draws.length=0;ro.disconnect();
-  const v=(location.hash||'#overview').slice(1),views={overview:viewOverview,wrapped:viewWrapped,explore:viewExplore,discover:viewDiscover,data:viewData};
-  const view=views[v]?v:'overview';
-  $$('#nav a').forEach(a=>a.getAttribute('href')==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const h=decodeURIComponent((location.hash||'#overview').slice(1));
+  const views={overview:viewOverview,wrapped:viewWrapped,explore:viewExplore,discover:viewDiscover,data:viewData,start:viewStart,vibe:viewVibe};
+  let view=views[h]?h:'overview',nav=view;
+  if(h.startsWith('a/')){view='artist';nav='explore'}else if(h.startsWith('al/')){view='album';nav='explore'}
+  else if(view==='start'||view==='vibe')nav=view==='start'?'data':'overview';
+  $$('#nav a').forEach(a=>a.getAttribute('href')==='#'+nav?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('#demo').hidden=!META.demo;
   $('#fresh').textContent=P.length?'Through '+fmtDay(IDX.last):'';
-  if(!P.length&&view!=='data')main.innerHTML=emptyView();else views[view]();
+  const needsData=!['data','start','vibe'].includes(view);
+  if(!P.length&&needsData)main.innerHTML=emptyView();
+  else if(view==='artist')viewArtist(h.slice(2));
+  else if(view==='album')viewAlbum(h.slice(3));
+  else views[view]();
+  hydrateArt(main);
   const dbtn=$('#demoBtn');if(dbtn)dbtn.onclick=async()=>{await loadDemo();location.hash='#overview';render()};
+  const oh=$('#obHide');if(oh)oh.onclick=async()=>{prefs.ob={...prefs.ob,hide:true};await savePrefs();render()};
 }
 let lastView=location.hash;
 addEventListener('hashchange',()=>{render();if(location.hash!==lastView)scrollTo(0,0);lastView=location.hash});
 
 (async()=>{
-  const [s,a,b,l,p,m,mb]=await Promise.all([kget('raw:S'),kget('raw:A'),kget('raw:B'),kget('raw:L'),kget('prefs'),kget('meta'),kget('mbmap')]);
+  const [s,a,b,l,p,m,mb,caa]=await Promise.all([kget('raw:S'),kget('raw:A'),kget('raw:B'),kget('raw:L'),kget('prefs'),kget('meta'),kget('mbmap'),kget('caamap')]);
   RAW={S:s||[],A:a||[],B:b||[],L:l||[]};
   if(p){prefs={...DEFAULT_PREFS,...p};if(p.key&&!p.lfmKey)prefs.lfmKey=p.key;if(p.user&&!p.lfmUser)prefs.lfmUser=p.user}
-  if(m)META=m;if(mb)for(const [k,v] of Object.entries(mb))MBMAP.set(k,v);
-  rebuild();if(!P.length&&!location.hash)history.replaceState(null,'','#data');render();
-  // installable app + offline shell
+  if(m)META=m;if(mb)for(const [k,v] of Object.entries(mb))MBMAP.set(k,v);if(caa)for(const [k,v] of Object.entries(caa))CAA.set(k,v);
+  applyTheme(currentTheme());
+  rebuild();if(!P.length&&!location.hash)history.replaceState(null,'','#start');render();
+  if(P.length)setTimeout(()=>computeVibe(),1500);
   if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     navigator.serviceWorker.register('sw.js').then(reg=>{
       reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{
