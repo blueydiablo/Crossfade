@@ -18,6 +18,7 @@ function setupSteps(){
       body:RAW.A.length?'':(reqLine('A',3,7)||'privacy.apple.com → Request a copy of your data → tick Apple Media Services information (1 GB size is fine).'),req:'A'},
     {id:'token',title:'Add your ListenBrainz token',done:!!prefs.lbToken,opt:true,
       body:'Free. Unlocks “Top songs” and “Unheard songs”. Copy it from listenbrainz.org/settings.',form:'token'},
+    {id:'acct',title:'Create your account',done:!!PROFILE,opt:true,body:'Sync between your phone and computer, and compare taste with friends. Takes an email and a password.',link2:'#friends'},
     {id:'vibe',title:'Meet your vibe',done:!!prefs.vibe,opt:false,body:'Once there is some history, Crossfade picks a look that matches your sound.',link:'#vibe'},
   ];
 }
@@ -42,6 +43,7 @@ function viewStart(){
         ${!s.done&&s.form==='token'?`<div class="inline"><input id="obTok" type="password" placeholder="Paste token" autocomplete="off"><button class="sm on" id="obTokSave">Save</button></div>`:''}
         ${!s.done&&s.toggle?`<button class="sm" data-ob="${s.toggle}">I've done this</button>`:''}
         ${!s.done&&s.req?`<button class="sm" data-req="${s.req}">${prefs.req?.[s.req]?'Requested again today':'I\'ve requested it'}</button>`:''}
+        ${s.link2&&!s.done?`<a class="btn sm on" href="${s.link2}">Sign in</a>`:''}
         ${s.link&&s.done?`<a class="btn sm" href="${s.link}">See your vibe</a>`:''}
       </div></li>`).join('')}</ol>
     <label class="drop" id="drop" style="margin-top:20px"><input type="file" id="file" multiple accept=".zip,.json,.jsonl,.csv,.gz"><h2>Drop exports here</h2><span class="note">Spotify, Apple, ListenBrainz zips, or a Crossfade backup</span><span class="btn on">Choose files</span></label>

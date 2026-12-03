@@ -4,17 +4,18 @@
 function render(){
   draws.length=0;ro.disconnect();
   const h=decodeURIComponent((location.hash||'#overview').slice(1));
-  const views={overview:viewOverview,wrapped:viewWrapped,explore:viewExplore,discover:viewDiscover,data:viewData,start:viewStart,vibe:viewVibe};
+  const views={overview:viewOverview,wrapped:viewWrapped,explore:viewExplore,discover:viewDiscover,data:viewData,start:viewStart,vibe:viewVibe,friends:viewFriends};
   let view=views[h]?h:'overview',nav=view;
-  if(h.startsWith('a/')){view='artist';nav='explore'}else if(h.startsWith('al/')){view='album';nav='explore'}
+  if(h.startsWith('a/')){view='artist';nav='explore'}else if(h.startsWith('al/')){view='album';nav='explore'}else if(h.startsWith('f/')){view='friend';nav='friends'}
   else if(view==='start'||view==='vibe')nav=view==='start'?'data':'overview';
   $$('#nav a').forEach(a=>a.getAttribute('href')==='#'+nav?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('#demo').hidden=!META.demo;
   $('#fresh').textContent=P.length?'Through '+fmtDay(IDX.last):'';
-  const needsData=!['data','start','vibe'].includes(view);
+  const needsData=!['data','start','vibe','friends','friend'].includes(view);
   if(!P.length&&needsData)main.innerHTML=emptyView();
   else if(view==='artist')viewArtist(h.slice(2));
   else if(view==='album')viewAlbum(h.slice(3));
+  else if(view==='friend')viewFriend(h.slice(2));
   else views[view]();
   hydrateArt(main);
   const dbtn=$('#demoBtn');if(dbtn)dbtn.onclick=async()=>{await loadDemo();location.hash='#overview';render()};
@@ -30,6 +31,7 @@ addEventListener('hashchange',()=>{render();if(location.hash!==lastView)scrollTo
   if(m)META=m;if(mb)for(const [k,v] of Object.entries(mb))MBMAP.set(k,v);if(caa)for(const [k,v] of Object.entries(caa))CAA.set(k,v);
   applyTheme(currentTheme());
   rebuild();if(!P.length&&!location.hash)history.replaceState(null,'','#start');render();
+  try{await initAccount();if(USER)render()}catch(e){console.warn('account init',e)}
   if(P.length)setTimeout(()=>computeVibe(),1500);
   if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     navigator.serviceWorker.register('sw.js').then(reg=>{

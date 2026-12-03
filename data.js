@@ -30,6 +30,7 @@ function viewData(){
     </div>
   </div></section>
   <section class="band" style="padding-top:0"><div class="wrap cols">
+    ${accountCard()}
     <div class="card"><h2>Backup &amp; other devices</h2><p class="sub">Your data lives only in this browser. Download a backup to keep it safe or to move it to your phone: open Crossfade there and drop the backup file on this page. Keys and tokens are never included.</p>
       <p class="chips"><button id="backup" ${P.length?'':'disabled'}>Download backup</button><button id="persist">Keep data on this device</button></p><p class="note" id="persistNote"></p></div>
     <div class="card"><h2>Settings</h2>
@@ -39,6 +40,7 @@ function viewData(){
       <p class="note" id="wipeQ" hidden>Erase all imported data, saved artists, keys and settings from this device? <button class="sm" id="wipeY">Yes, erase</button> <button class="sm" id="wipeN">Cancel</button></p>
       <details><summary>Where your data goes</summary><p class="note">Your files never leave this device; they're kept in this browser's storage. Outside requests go only to public music databases: ListenBrainz and MusicBrainz (artist names and IDs, your ListenBrainz username), and Last.fm if you add a key. Clearing this site's data in your browser removes everything.</p></details></div>
   </div></section>`;
+  bindAccount();
   const drop=$('#drop'),fi=$('#file'),done=()=>{computeVibe();render()};
   fi.onchange=()=>fi.files.length&&importFiles([...fi.files],done);
   drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');

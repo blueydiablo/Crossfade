@@ -174,3 +174,14 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .szone{position:absolute;top:0;bottom:0;width:40%;background:transparent;border:0;border-radius:0;min-height:0;z-index:0;cursor:pointer}.szone.l{left:0}.szone.r{right:0;width:60%}
 
 .vibe b{white-space:nowrap}@media(max-width:600px){.vibe .note{display:none}}
+
+/* ---------- accounts & friends ---------- */
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-top:10px;color:var(--ink)}.check input{width:20px;height:20px;min-height:0;margin-top:1px;accent-color:var(--acc);flex:none}
+.err{color:var(--acc);font-weight:600;font-size:14px}
+.friends{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.friend{display:flex;gap:16px;align-items:center;text-decoration:none}.friend h3{margin:0}
+.friend .art.lg{width:84px;height:84px;font-size:32px}
+.match{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.match b{font:var(--fw) 30px/1 var(--fd);background:linear-gradient(90deg,var(--acc2),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}.match span{font-size:14px;color:var(--mute)}
+.big-match{margin-top:12px}.big-match b{font-size:clamp(48px,9vw,84px)}.big-match span{font-size:16px}
+.reqrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}.reqrow:first-of-type{border-top:0}
+@media(max-width:760px){nav a{font-size:10px;padding:6px 0}}

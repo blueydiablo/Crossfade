@@ -38,7 +38,7 @@ const lb=(arr,x)=>{let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;if(arr
 
 /* ---------- state ---------- */
 let RAW=blank(), META={demo:false}, P=[], IDX=null;
-const DEFAULT_PREFS={minSec:30,lfmKey:'',lfmUser:'',lbUser:'',lbToken:'',hl:2,pop:.4,seeds:40,known:3,fixes:{},likes:[],nopes:[],req:{},ob:{},themeChoice:'auto',vibe:null};
+const DEFAULT_PREFS={minSec:30,lfmKey:'',lfmUser:'',lbUser:'',lbToken:'',hl:2,pop:.4,seeds:40,known:3,fixes:{},likes:[],nopes:[],req:{},ob:{},themeChoice:'auto',vibe:null,cloud:true,share:true};
 let prefs={...DEFAULT_PREFS};
 const savePrefs=()=>kset('prefs',prefs);
 const NAMES=new Map();       // artistKey -> display name
@@ -79,6 +79,7 @@ function rebuild(){
   const ap=P.find(p=>p.s==='A');
   IDX={art,played,months,short,dup,years:[...years].sort(),first:P[0]?.t,last:P.at(-1)?.t,switchT:ap?ap.t:null,
        unknownA:RAW.A.filter(p=>!p.a&&!prefs.fixes[fixKey(p.k,p.b)]).length};
+  if(typeof scheduleSync==='function')scheduleSync();
 }
 
 function agg({from=-Infinity,to=Infinity,src=null,ak=null}={}){
