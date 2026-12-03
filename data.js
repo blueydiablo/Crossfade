@@ -18,7 +18,7 @@ function viewData(){
         <details><summary>How to get it</summary><ol class="steps"><li>privacy.apple.com → Request a copy of your data</li><li>Tick <b>Apple Media Services information</b>; 1 GB file size is fine</li><li>Usually ready within a week</li><li>Drop the zip(s) here, all parts together</li></ol></details>
         <p class="chips">${RAW.A.length?'<button class="sm" data-clear="A">Remove</button>':''}${IDX.unknownA?`<button class="sm" id="fix">Fix ${fmtN(IDX.unknownA)} plays with no artist</button>`:''}</p></div>
       <div class="card src"><h3><i style="background:var(--lb)"></i>ListenBrainz <span class="pill">Apple Music only</span></h3>
-        <p class="note" style="margin:4px 0 8px">Used only to bring in Apple Music plays. Spotify connects directly under <a href="#connect">Connections</a>.</p><p class="note">${srcStatus('B')}</p>
+        <p class="note" style="margin:4px 0 8px">Used only to bring in Apple Music plays (sent there by the FastScrobbler app). Spotify connects directly under <a href="#connect">Connections</a>.</p><p class="note">${srcStatus('B')}</p>
         <div class="ctl" style="margin:10px 0"><label class="f"><b>Username</b><input id="lbUser" autocomplete="off" autocapitalize="off" value="${esc(prefs.lbUser)}" placeholder="your ListenBrainz name"></label>
           <label class="f"><b>Token (optional)</b><input id="lbToken" type="password" autocomplete="off" value="${esc(prefs.lbToken)}" placeholder="unlocks top songs"></label></div>
         <p class="chips"><button class="sm" id="lbSave">Save</button><button class="sm" id="lbSync" ${prefs.lbUser?'':'disabled'}>Sync recent listens</button>${RAW.B.length?'<button class="sm" data-clear="B">Remove</button>':''}</p>

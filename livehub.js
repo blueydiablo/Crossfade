@@ -6,7 +6,7 @@
 
 const FN_BASE=(CFG.supabaseUrl||'')+'/functions/v1';
 const RECEIVER=FN_BASE+'/live';
-const HUB={tokens:null,spotify:null,channel:null,serverNow:null,lastPull:0,pokeAt:0};
+const HUB={tokens:null,spotify:null,apple:null,mk:null,mkP:null,channel:null,serverNow:null,lastPull:0,pokeAt:0};
 
 /* ---------- plays stored on the server ---------- */
 let pullP=null;
@@ -96,20 +96,90 @@ async function finishSpotify(){ // runs on load when Spotify sends us back with 
 async function loadSpotifyStatus(){const {data}=await SB.rpc('spotify_status');HUB.spotify=data?.[0]||null;prefs.spotifyLinked=!!HUB.spotify;return HUB.spotify}
 async function unlinkSpotify(){const {error}=await SB.rpc('unlink_spotify');if(error)throw error;HUB.spotify=null;prefs.spotifyLinked=false;await savePrefs()}
 async function pokeSpotify(force){
-  if(!USER||!prefs.spotifyLinked)return;if(!force&&Date.now()-HUB.pokeAt<20000)return;HUB.pokeAt=Date.now();
+  if(!USER||!(prefs.spotifyLinked||prefs.appleLinked))return;if(!force&&Date.now()-HUB.pokeAt<20000)return;HUB.pokeAt=Date.now();
   try{await fetch(FN_BASE+'/spotify-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:USER.id})})}catch(e){}
 }
+
+/* ---------- Apple Music (direct, via Apple's MusicKit sign-in) ---------- */
+const MUSICKIT_SRC='https://js-cdn.music.apple.com/musickit/v3/musickit.js';
+function loadMusicKit(){
+  if(window.MusicKit?.configure)return Promise.resolve(window.MusicKit);
+  return new Promise((res,rej)=>{
+    let done=false;const ok=()=>{if(!done&&window.MusicKit?.configure){done=true;clearInterval(iv);clearTimeout(to);res(window.MusicKit)}};
+    const iv=setInterval(ok,200),to=setTimeout(()=>{if(!done){done=true;clearInterval(iv);rej(new Error('Apple Music sign-in didn\'t load. Check your connection and try again.'))}},20000);
+    document.addEventListener('musickitloaded',ok,{once:true});
+    if(!document.querySelector('script[data-mk]')){const sc=document.createElement('script');sc.src=MUSICKIT_SRC;sc.async=true;sc.dataset.mk='1';
+      sc.onerror=()=>{if(!done){done=true;clearInterval(iv);clearTimeout(to);rej(new Error('Couldn\'t load Apple Music sign-in.'))}};document.head.appendChild(sc)}
+  });
+}
+// Loads Apple's sign-in ahead of time, so tapping the button can open Apple's window straight away (browsers block late pop-ups).
+function prepApple(){
+  if(HUB.mk)return Promise.resolve(HUB.mk);if(HUB.mkP)return HUB.mkP;
+  HUB.mkP=(async()=>{
+    const r=await fetch(FN_BASE+'/spotify-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'apple-token'})});
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.token)throw new Error(j.error||'Apple Music isn\'t available right now.');
+    const MK=await loadMusicKit();const inst=await MK.configure({developerToken:j.token,app:{name:'Crossfade',build:'1.0'}});
+    HUB.mk=inst||MK.getInstance();return HUB.mk;
+  })();
+  HUB.mkP.catch(()=>{HUB.mkP=null});return HUB.mkP;
+}
+async function connectApple(){
+  if(!USER)throw new Error('Sign in to Crossfade first.');
+  const mk=HUB.mk||await prepApple();
+  let mut;try{mut=await mk.authorize()}catch(e){throw new Error('Apple Music sign-in was cancelled or blocked. If nothing opened, allow pop-ups for this site and try again.')}
+  if(!mut)throw new Error('Apple Music didn\'t return a sign-in.');
+  const {data}=await SB.auth.getSession();const jwt=data?.session?.access_token;
+  const r=await fetch(FN_BASE+'/spotify-sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+jwt},body:JSON.stringify({action:'apple-connect',music_user_token:mut})});
+  const j=await r.json().catch(()=>({}));if(!r.ok||j.status!=='ok')throw new Error(j.error||('error '+r.status));
+  prefs.appleLinked=true;await savePrefs();await loadAppleStatus().catch(()=>{});
+  if(!HUB.apple)HUB.apple={status:'ok',connected_at:new Date().toISOString()};
+}
+async function loadAppleStatus(){const {data,error}=await SB.rpc('apple_status');if(error)throw error;HUB.apple=data?.[0]||null;prefs.appleLinked=!!HUB.apple;return HUB.apple}
+async function unlinkApple(){const {error}=await SB.rpc('unlink_apple');if(error)throw error;HUB.apple=null;prefs.appleLinked=false;await savePrefs();try{await HUB.mk?.unauthorize()}catch(e){}}
 
 /* ---------- start/stop with sign-in ---------- */
 async function startHub(){
   if(!USER||!PROFILE)return;
-  try{await loadServerNow();const n=await pullServerListens();if(n)rebuild();startRealtime();applyLiveNow();loadSpotifyStatus().catch(()=>{});if(n)render()}catch(e){console.warn('hub',e)}
+  try{await loadServerNow();const n=await pullServerListens();if(n)rebuild();startRealtime();applyLiveNow();loadSpotifyStatus().catch(()=>{});if(CFG.appleDirect)loadAppleStatus().catch(()=>{});if(n)render()}catch(e){console.warn('hub',e)}
 }
 
 /* ---------- Connections screen ---------- */
 function copyBtn(text,label='Copy'){return `<button class="sm" data-copy="${esc(text)}">${label}</button>`}
+function appleDirectCard(ap,iphoneNote){return `    <div class="card conn"><div class="conn-h"><span class="logo" style="background:#fa2d48">♪</span><div><h2>Apple Music</h2><p class="sub">Direct to Crossfade with your Apple Account. Checked every minute, even with Crossfade closed.</p></div></div>
+      ${ap?`<p><span class="pill ok">Connected</span> ${ap.status==='reconnect'?'<span class="err">Apple Music needs you to reconnect (Apple sign-ins expire after a few months).</span>':''} <span class="note">${ap.last_played_at?`Latest play synced ${esc(ago(Date.parse(ap.last_played_at)))}`:'Waiting for your next song'}</span></p>
+        <p class="chips">${ap.status==='reconnect'?'<button class="on" id="apGo">Reconnect Apple Music</button>':''}<button class="sm" id="spSync">Sync now</button><button class="sm" id="apOff">Disconnect</button></p>`
+      :`<p class="chips"><button class="on" id="apGo" ${HUB.mk?'':'disabled'}>${HUB.mk?'Connect Apple Music':'Getting Apple sign-in ready…'}</button></p>
+        <p class="note">Needs an Apple Music subscription. Apple opens a window where you sign in with your Apple Account and tap Allow. ${iphoneNote}</p>
+        ${HUB.apErr?`<p class="err">${esc(HUB.apErr)}</p>`:''}`}
+      <p class="note">How it works: Apple only shares a short list of recently played songs, with no play times. Crossfade checks it every minute, so each play is timed to within a minute, and a song played twice in a row counts once. Apple doesn't share what's playing at this exact moment, so “Now” shows a song once Apple lists it.</p>
+      <details class="adv"><summary>Rather use ListenBrainz instead?</summary>
+        <div class="disclaimer" style="margin-top:10px"><b>ListenBrainz is only used for Apple Music.</b> It's an optional alternative to the direct connection above; you don't need both.</div>
+      <p class="note">Use the free FastScrobbler app connected to ListenBrainz, then enter your ListenBrainz username:</p>
+      <div class="inline" style="max-width:460px"><input id="cLb" placeholder="ListenBrainz username" autocapitalize="off" value="${esc(prefs.lbUser||'')}"><button class="sm on" id="cLbSave">Save</button></div>
+      </details>
+    </div>`}
+function appleFsCard(lbLast){return `<div class="card conn"><div class="conn-h"><span class="logo" style="background:#fa2d48">♪</span><div><h2>Apple Music</h2><p class="sub">Through the free FastScrobbler app and ListenBrainz, because Apple doesn't let websites see what you play.</p></div></div>
+      <div class="disclaimer"><b>ListenBrainz is only used for Apple Music.</b> Spotify connects straight to Crossfade. ListenBrainz is a free, open, non-profit service that simply carries your Apple Music plays across.</div>
+      <div class="flow"><span>Apple Music</span><i>→</i><span>FastScrobbler</span><i>→</i><span>ListenBrainz</span><i>→</i><span class="me">Crossfade</span></div>
+      <ol class="steps">
+        <li><b>Make a ListenBrainz account.</b> Free at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>.</li>
+        <li><b>Install FastScrobbler</b> (free) from the App Store on your iPhone.</li>
+        <li><b>Copy your ListenBrainz token.</b> Sign in at <a href="https://listenbrainz.org/settings/" target="_blank" rel="noopener">listenbrainz.org/settings</a>, find <b>User token</b> and tap copy. It's a long code of letters and numbers.</li>
+        <li><b>Connect FastScrobbler to ListenBrainz.</b> Open FastScrobbler, choose <b>ListenBrainz</b> (not Last.fm), paste your token and save. Allow access to Apple Music when it asks.</li>
+        <li><b>Turn on Listening History:</b> iPhone Settings → Apps → Music → <b>Use Listening History</b>. FastScrobbler uses it to catch up on any plays it missed.</li>
+        <li><b>Turn on Background App Refresh</b> for FastScrobbler: Settings → General → Background App Refresh.</li>
+        <li><b>Enter your ListenBrainz username here:</b></li></ol>
+      <div class="inline" style="max-width:460px"><input id="cLb" placeholder="ListenBrainz username" autocapitalize="off" value="${esc(prefs.lbUser||'')}"><button class="sm on" id="cLbSave">Save</button></div>
+      <p class="note">${lbLast?`<span class="pill ok">Receiving · last play ${esc(ago(lbLast))}</span> `:''}Keep your token private; it works like a password for your ListenBrainz account.</p>
+      <details class="adv"><summary>Tips for reliable tracking</summary><ul class="steps">
+        <li>You don't need to keep FastScrobbler open. It works in the background and catches up on missed plays later.</li>
+        <li>Don't swipe FastScrobbler away in the app switcher; that stops it until you open it again.</li>
+        <li>If plays look behind, open FastScrobbler for a moment to make it catch up.</li>
+        <li>Use only one scrobbler app at a time, or plays may be counted twice.</li>
+        <li>Apple Music plays usually show up within a few minutes. Spotify is checked every minute.</li></ul></details>
+    </div>`}
 function viewConnect(){
-  const signed=USER&&PROFILE,tok=HUB.tokens?.[0]?.token,sp=HUB.spotify;
+  const signed=USER&&PROFILE,tok=HUB.tokens?.[0]?.token,sp=HUB.spotify,ap=HUB.apple;
     const recentBy=v=>{for(let i=P.length-1;i>=0&&P[i].t>Date.now()-14*DAY;i--)if((P[i].v||'')===v)return P[i].t;return 0};
   const lbLast=RAW.B.length?RAW.B.at(-1).t:0;
   const iphoneNote='On iPhone, do this in Safari (not the Home Screen app); you\'re sent back here once you approve.';
@@ -122,31 +192,21 @@ function viewConnect(){
       :CFG.spotifyClientId?`<p class="chips"><button class="on" id="spGo">Connect Spotify</button></p><p class="note">${iphoneNote} Spotify only allows a few people per app like this, so the site owner may need to add your Spotify email first.</p>`
       :`<p class="note">Spotify isn't switched on for this site yet.</p>`}
     </div>
-    <div class="card conn"><div class="conn-h"><span class="logo" style="background:#fa2d48">♪</span><div><h2>Apple Music</h2><p class="sub">Through ListenBrainz, because Apple doesn't let any website see what you play.</p></div></div>
-      <div class="disclaimer"><b>ListenBrainz is only used for Apple Music.</b> Spotify connects straight to Crossfade. ListenBrainz is a free, open, non-profit service that simply carries your Apple Music plays across.</div>
-      <div class="flow"><span>Apple Music</span><i>→</i><span>Scrobbler for ListenBrainz</span><i>→</i><span>ListenBrainz</span><i>→</i><span class="me">Crossfade</span></div>
-      <ol class="steps">
-        <li><b>Make a ListenBrainz account.</b> Free at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>.</li>
-        <li><b>Install Scrobbler for ListenBrainz</b> (free) from the App Store on your iPhone.</li>
-        <li><b>Copy your ListenBrainz token.</b> Sign in at <a href="https://listenbrainz.org/settings/" target="_blank" rel="noopener">listenbrainz.org/settings</a>, find <b>User token</b> and tap copy. It's a long code of letters and numbers.</li>
-        <li><b>Connect the app.</b> Open Scrobbler for ListenBrainz, go to where it asks for your ListenBrainz token, paste it in and save. Allow access to Apple Music if it asks.</li>
-        <li><b>Turn on Background App Refresh</b> for it: iPhone Settings → General → Background App Refresh.</li>
-        <li><b>Enter your ListenBrainz username here:</b></li></ol>
-      <div class="inline" style="max-width:460px"><input id="cLb" placeholder="ListenBrainz username" autocapitalize="off" value="${esc(prefs.lbUser||'')}"><button class="sm on" id="cLbSave">Save</button></div>
-      <p class="note">Keep your token private; it works like a password for your ListenBrainz account. Crossfade never needs it for Apple Music.</p>
-      <p class="note">Apple Music plays appear a few minutes after each song finishes, with no instant “playing now”; that's Apple's limit, not Crossfade's. iPhone apps can't run all the time, so if plays seem late, open Scrobbler for ListenBrainz for a moment to send them. Your music plays normally either way. ${lbLast?`<span class="pill ok">Receiving · last play ${esc(ago(lbLast))}</span>`:''}</p>
-    </div>
+    ${CFG.appleDirect?appleDirectCard(ap,iphoneNote):appleFsCard(lbLast)}
     `}
   </div></section>`;
   $$('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch(e){toast('Copy failed: select and copy it instead')}});
   const g=$('#spGo');if(g)g.onclick=()=>connectSpotify().catch(e=>toast(e.message));
-  $$('#spSync').forEach(ss=>ss.onclick=async()=>{ss.disabled=true;await pokeSpotify(true);await pullServerListens();rebuild();await loadSpotifyStatus().catch(()=>{});await render()});
+  $$('#spSync').forEach(ss=>ss.onclick=async()=>{ss.disabled=true;await pokeSpotify(true);await pullServerListens();rebuild();await Promise.allSettled([loadSpotifyStatus(),...(CFG.appleDirect?[loadAppleStatus()]:[])]);render()});
+  const ag=$('#apGo');if(ag)ag.onclick=async()=>{ag.disabled=true;ag.textContent='Waiting for Apple…';HUB.apErr='';
+    try{await connectApple();toast('Apple Music connected');pokeSpotify(true)}catch(e){HUB.apErr=e.message||String(e)}render()};
+  const ao=$('#apOff');if(ao)ao.onclick=async()=>{if(ao.dataset.sure){try{await unlinkApple()}catch(e){toast(e.message)}render()}else{ao.dataset.sure=1;ao.textContent='Tap again to disconnect'}};
+  if(CFG.appleDirect&&signed&&(!ap||ap.status==='reconnect')&&!HUB.mk)prepApple().then(()=>{if(curView()==='connect')render()},e=>{HUB.apErr=e.message;if(curView()==='connect'){const b=$('#apGo');if(b){b.textContent='Apple Music unavailable';}const n=b?.closest('.conn');if(n&&!n.querySelector('.err'))n.querySelector('.chips').insertAdjacentHTML('afterend',`<p class="err">${esc(e.message)}</p>`)}});
   const so=$('#spOff');if(so)so.onclick=async()=>{if(so.dataset.sure){await unlinkSpotify();render()}else{so.dataset.sure=1;so.textContent='Tap again to disconnect'}};
   const mk=$('#mkTok');if(mk)mk.onclick=async()=>{mk.disabled=true;try{await createToken('Crossfade link')}catch(e){toast(e.message)}render();const d=$('details.adv');if(d)d.open=true};
   const rt=$('#rotTok');if(rt)rt.onclick=async()=>{if(!rt.dataset.sure){rt.dataset.sure=1;rt.textContent='Tap again: old links stop working';return}
     const old=HUB.tokens.map(t=>t.token);await createToken('Crossfade link');for(const t of old)await revokeToken(t);render();const d=$('details.adv');if(d)d.open=true};
   const ls=$('#cLbSave');if(ls)ls.onclick=async()=>{prefs.lbUser=$('#cLb').value.trim();await savePrefs();startLive();toast('Saved');render()};
-  if(signed&&!HUB.tokens)loadTokens().then(()=>{if(curView()==='connect'&&!$('details.adv')?.open)render()});
-  if(signed&&!HUB._stLoaded){HUB._stLoaded=1;Promise.allSettled([loadSpotifyStatus()]).then(()=>{if(curView()==='connect')render()})}
+    if(signed&&!HUB._stLoaded){HUB._stLoaded=1;Promise.allSettled([loadSpotifyStatus(),...(CFG.appleDirect?[loadAppleStatus()]:[])]).then(()=>{if(curView()==='connect')render()})}
 }
 

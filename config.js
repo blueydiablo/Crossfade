@@ -5,4 +5,6 @@ window.CF_CONFIG={
   supabaseKey:'sb_publishable_JiVPLuNgz5CzPWgTb2u4hA_8yQKnNc5',
   // Spotify app Client ID (developer.spotify.com). Public by design; leave '' to hide Spotify.
   spotifyClientId:'c79d7ddac65047288c01b1d545cf5cbb',
+  // Direct Apple Music connection needs a paid Apple Developer membership + server setup. Off: Apple Music comes in via FastScrobbler → ListenBrainz.
+  appleDirect:false,
 };

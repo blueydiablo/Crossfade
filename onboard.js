@@ -7,8 +7,8 @@ function setupSteps(){
   return [
     {id:'acct',title:'Create your Crossfade account',done:signed,opt:false,body:'Free. Your history syncs across your devices, and live connections need an account.',link2:'#friends',link2t:'Create account'},
     {id:'spotify',title:'Connect Spotify',done:!!(HUB.spotify||prefs.spotifyLinked),opt:true,body:'Direct to Crossfade: sign in to Spotify once and your plays stream in by themselves.',link2:'#connect',link2t:'Connect'},
-    {id:'lb',title:'Apple Music (via ListenBrainz)',done:!!prefs.lbUser,opt:true,
-      body:'ListenBrainz is only used for Apple Music, because Apple doesn\'t let websites see what you play. Install the free Scrobbler for ListenBrainz app on your iPhone, paste in your token from listenbrainz.org/settings, then enter your ListenBrainz username here. Full steps are under Connections.',form:'lb'},
+    CFG.appleDirect?{id:'apple',title:'Connect Apple Music',done:!!(HUB.apple||prefs.appleLinked),opt:true,body:'Direct to Crossfade: sign in with your Apple Account once (needs an Apple Music subscription).',link2:'#connect',link2t:'Connect'}
+      :{id:'lb',title:'Apple Music (via FastScrobbler)',done:!!prefs.lbUser,opt:true,body:'Install the free FastScrobbler app on your iPhone, connect it to ListenBrainz with your token from listenbrainz.org/settings, then enter your ListenBrainz username here. ListenBrainz is only used for Apple Music. Full steps are under Connections.',form:'lb'},
     {id:'S',title:'Past Spotify history',done:RAW.S.length>0,opt:true,
       body:RAW.S.length?'':(reqLine('S',5,30)||'For your full history before today: spotify.com → Account → Privacy settings → Download your data → tick Extended streaming history.'),req:'S'},
     {id:'A',title:'Past Apple Music history',done:RAW.A.length>0,opt:true,
