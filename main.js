@@ -18,6 +18,7 @@ function render(){
   else if(view==='friend')viewFriend(h.slice(2));
   else views[view]();
   hydrateArt(main);
+  const dx=$('#demoExit');if(dx)dx.onclick=async()=>{await exitDemo();location.hash='#start';render()};
   const dbtn=$('#demoBtn');if(dbtn)dbtn.onclick=async()=>{await loadDemo();location.hash='#overview';render()};
   const oh=$('#obHide');if(oh)oh.onclick=async()=>{prefs.ob={...prefs.ob,hide:true};await savePrefs();render()};
 }

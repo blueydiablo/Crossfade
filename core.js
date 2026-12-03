@@ -182,7 +182,7 @@ async function importFiles(files,after){
     });
     if(kind==='play')log('Apple Music play activity: '+base);else if(kind==='helper')log('Apple helper file: '+base);
   }
-  if(META.demo&&(spExt.length||spBasic.length||apRows.length||lbRows.length)){RAW=blank();META.demo=false;await kset('meta',META);await Promise.all(SRCS.map(s=>kset('raw:'+s,[])))}
+  if(META.demo&&(spExt.length||spBasic.length||apRows.length||lbRows.length)){RAW=blank();META.demo=false;META.forcePush=true;await kset('meta',META);await Promise.all(SRCS.map(s=>kset('raw:'+s,[])))}
   const dedupe=rows=>{const seen=new Set();return rows.filter(p=>{const k=p.t+'|'+p.k;if(seen.has(k))return false;seen.add(k);return true})};
   const sp=spExt.length?spExt:spBasic;
   if(sp.length){RAW.S=dedupe(sp);await kset('raw:S',RAW.S);
@@ -235,6 +235,10 @@ async function restoreBackupData(j){
 }
 
 /* ---------- demo data (clearly labelled; replaced on first real import) ---------- */
+async function exitDemo(){
+  RAW=blank();META={...META,demo:false,forcePush:true};
+  await Promise.all([...SRCS.map(s=>kset('raw:'+s,[])),kset('meta',META)]);rebuild();
+}
 async function loadDemo(){
   const ART=[['Radiohead',2015,2026,9],['Arctic Monkeys',2015,2019,8],['Frank Ocean',2016,2026,8],['Tame Impala',2015,2023,7],['The National',2017,2026,6],['Kendrick Lamar',2015,2026,7],['Bon Iver',2015,2021,5],['Fleet Foxes',2017,2022,4],
     ['Mitski',2018,2026,7],['Phoebe Bridgers',2019,2026,8],['Big Thief',2019,2026,6],['Japanese Breakfast',2021,2026,5],['Khruangbin',2018,2024,5],['Mac DeMarco',2015,2019,6],['Alvvays',2016,2026,4],['Turnstile',2022,2026,4],

@@ -45,7 +45,7 @@ function viewData(){
   fi.onchange=()=>fi.files.length&&importFiles([...fi.files],done);
   drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
   drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');importFiles([...e.dataTransfer.files],done)};
-  $$('[data-clear]').forEach(b=>b.onclick=async()=>{const s=b.dataset.clear;RAW[s]=[];await kset('raw:'+s,[]);rebuild();log('Removed '+SRC[s].n+' data.');render()});
+  $$('[data-clear]').forEach(b=>b.onclick=async()=>{const s=b.dataset.clear;RAW[s]=[];META.forcePush=true;await kset('raw:'+s,[]);await kset('meta',META);rebuild();log('Removed '+SRC[s].n+' data.');render()});
   $('#lbSave').onclick=async()=>{prefs.lbUser=$('#lbUser').value.trim();prefs.lbToken=$('#lbToken').value.trim();await savePrefs();log('Saved ListenBrainz settings.');render()};
   $('#lbSync').onclick=async e=>{e.target.disabled=true;log('Syncing ListenBrainz…');
     try{const r=await syncListenBrainz(n=>log('…'+fmtN(n)+' listens fetched'));rebuild();
@@ -63,6 +63,6 @@ function viewData(){
     $('#persistNote').textContent=ok?'This browser will keep your data unless you clear it yourself.':'The browser did not promise to keep it. On iPhone, add Crossfade to your Home Screen and keep a backup.'};
   $('#min').oninput=e=>{prefs.minSec=+e.target.value;$('#msl').textContent=prefs.minSec};$('#min').onchange=()=>{savePrefs();rebuild();log('Play threshold set to '+prefs.minSec+'s.')};
   $('#wipe').onclick=()=>$('#wipeQ').hidden=false;$('#wipeN').onclick=()=>$('#wipeQ').hidden=true;
-  $('#wipeY').onclick=async()=>{await kclear();RAW=blank();META={demo:false};prefs={...DEFAULT_PREFS,fixes:{},likes:[],nopes:[]};MBMAP.clear();MBINFO.clear();
+  $('#wipeY').onclick=async()=>{await kclear();RAW=blank();META={demo:false,forcePush:true};prefs={...DEFAULT_PREFS,fixes:{},likes:[],nopes:[]};MBMAP.clear();MBINFO.clear();
     D={recs:null,tags:[],tagW:null,unheard:null,releases:null,mode:null,busy:false,err:'',phase:'',srcs:[]};rebuild();LOG.length=0;render()};
 }

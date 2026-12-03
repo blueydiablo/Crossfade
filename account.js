@@ -66,25 +66,28 @@ async function cloudSync(){
   if(!USER||!PROFILE||SYNC.busy)return;SYNC.busy=true;SYNC.msg='Syncing…';paintSync();
   let added=0;
   try{
+    if(META.demo){SYNC.msg='Demo data is never synced. Exit demo to sync your own history.';return}
     if(prefs.cloud!==false){
       const path=USER.id+'/history.json.gz';
       const {data:list}=await SB.storage.from('history').list(USER.id);
       const remote=(list||[]).find(f=>f.name==='history.json.gz');
       const remoteAt=remote?Date.parse(remote.updated_at||remote.created_at||0):0;
-      if(remote&&remoteAt>(META.cloudAt||0)){
+      // after you remove data (or leave demo mode) this device's copy wins, so removed plays don't come back
+      if(remote&&remoteAt>(META.cloudAt||0)&&!META.forcePush){
         const {data:blob,error}=await SB.storage.from('history').download(path);if(error)throw error;
         const j=JSON.parse(await gunz(blob));if(j.app==='crossfade'){added=mergeRaw(j);
           if(added){await Promise.all([...SRCS.map(s=>kset('raw:'+s,RAW[s])),savePrefs(),saveMb()]);if(META.demo){META.demo=false}rebuild()}}
       }
-      if(fingerprint()!==META.cloudFp||!remote){
+      if(fingerprint()!==META.cloudFp||!remote||META.forcePush){
         const {lfmKey,lbToken,...safePrefs}=prefs;
         const body=await gz(JSON.stringify({app:'crossfade',v:2,at:Date.now(),prefs:safePrefs,mbmap:Object.fromEntries(MBMAP),RAW}));
         const {error}=await SB.storage.from('history').upload(path,body,{upsert:true,contentType:'application/gzip'});if(error)throw error;
       }
-      META.cloudAt=Date.now();META.cloudFp=fingerprint();await kset('meta',META);
+      META.cloudAt=Date.now();META.cloudFp=fingerprint();META.forcePush=false;await kset('meta',META);
       if(added)toast(`Synced ${fmtN(added)} plays from your other devices`);
     }
     if(prefs.share!==false&&P.length)await pushSummary();
+    else if(prefs.share!==false&&!P.length)await SB.from('summaries').delete().eq('user_id',USER.id);
     SYNC.msg='Synced '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});SYNC.at=Date.now();
   }catch(e){SYNC.msg='Sync failed: '+(e.message||e);console.warn(e)}
   finally{SYNC.busy=false;paintSync();if(added)render()}
