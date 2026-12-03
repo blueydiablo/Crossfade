@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crossfade</title>
+<meta name="description" content="Merge your Spotify, Apple Music, ListenBrainz and Last.fm history into one set of stats, and find new music without platform bias.">
+<meta name="theme-color" content="#0e0d10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Crossfade">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="demo" class="banner" hidden>You're looking at demo data. Import your real exports on the Data tab to replace it.</div>
+<header><div class="bar">
+  <a class="brand" href="#overview"><i></i>Crossfade</a>
+  <nav id="nav" aria-label="Sections">
+    <a href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 20V10m6 10V4m6 16v-8m6 8V7"/></svg>Overview</a>
+    <a href="#wrapped"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8v12M4 12h16M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"/></svg>Wrapped</a>
+    <a href="#explore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>Explore</a>
+    <a href="#discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3m9 6h-3"/></svg>Discover</a>
+    <a href="#data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>Data</a>
+  </nav>
+  <span class="hdr-note" id="fresh"></span>
+</div></header>
+<main id="main"><section class="band"><div class="wrap"><h1>Loading your listening history…</h1></div></section></main>
+<div id="toast" class="toast" hidden></div>
+
+<script src="jszip.min.js"></script>
+<script src="papaparse.min.js"></script>
+<script src="core.js"></script>
+<script src="sources.js"></script>
+<script src="views.js"></script>
+<script src="discover.js"></script>
+<script src="data.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
