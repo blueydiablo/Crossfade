@@ -12,8 +12,9 @@ async function initAccount(){
   const {data}=await SB.auth.getSession();USER=data?.session?.user||null;
   if(/access_token=|error_description=/.test(location.hash))history.replaceState(null,'','#friends');
   SB.auth.onAuthStateChange((ev,session)=>{const was=USER?.id;USER=session?.user||null;
-    if(USER&&USER.id!==was){loadProfile().then(()=>{cloudSync();render()})}else if(!USER&&was){PROFILE=null;render()}});
-  if(USER){await loadProfile();setTimeout(()=>cloudSync(),800)}
+    if(USER&&USER.id!==was){loadProfile().then(()=>{cloudSync();startHub();startLive();render()})}else if(!USER&&was){PROFILE=null;stopRealtime();render()}});
+  if(USER){await loadProfile();setTimeout(()=>cloudSync(),800);await finishSpotify();startHub();startLive()}
+  else await finishSpotify();
 }
 async function loadProfile(){
   if(!USER)return null;
@@ -36,7 +37,7 @@ async function saveProfile(username,display){
   if(error)throw new Error(error.code==='23505'?'That username is taken. Try another.':error.message);
   PROFILE=data;prefs.cloud=prefs.cloud??true;await savePrefs();cloudSync();return data;
 }
-async function signOut(){await SB.auth.signOut();USER=null;PROFILE=null;FR=null;render()}
+async function signOut(){stopRealtime();await SB.auth.signOut();USER=null;PROFILE=null;FR=null;render()}
 async function deleteAccount(){
   await SB.storage.from('history').remove([USER.id+'/history.json.gz']);
   const {error}=await SB.rpc('delete_me');if(error)throw error;
@@ -101,7 +102,7 @@ function buildSummary(){
     artists:topN(a.A,'ms',na,true).map(o=>[aName(o.k),Math.round(o.ms/6e4),o.n]),
     tracks:topN(a.T,'n',nt,true).map(o=>[o.p.k,aName(o.p.ak),o.n,o.p.b||''])});
   const yA=agg({from:new Date(new Date().getFullYear(),0,1).getTime()});
-  return {v:1,name:PROFILE.display_name||PROFILE.username,vibe:{theme:currentTheme(),genres:prefs.vibe?.genres||[]},
+  return {v:1,lb:prefs.shareLive!==false&&prefs.lbUser?prefs.lbUser:null,name:PROFILE.display_name||PROFILE.username,vibe:{theme:currentTheme(),genres:prefs.vibe?.genres||[]},
     since:IDX.first,through:IDX.last,thisYear:+(yA.ms/36e5).toFixed(1),all:pack(all,200,50),year:pack(yr,120,40),month:pack(mo,30,20),at:now};
 }
 async function pushSummary(){

@@ -15,7 +15,7 @@ function river(el){
     const step=max>160?80:max>80?40:max>40?20:max>20?10:5,y=h=>H-pad.b-(h/max)*(H-pad.t-pad.b);let s='';
     for(let g=0;g<=max;g+=step)s+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${pad.l-6}" y="${y(g)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${g}h</text>`;
     const yrs=Math.ceil(n/12),every=narrow?(yrs>8?3:2):(yrs>14?2:1);
-    for(let i=0;i<n;i++){const v=IDX.months.get(m0+i)||{S:0,A:0,B:0,L:0};let acc=0;const x=pad.l+i*bw;
+    for(let i=0;i<n;i++){const v=IDX.months.get(m0+i)||{S:0,A:0,X:0,B:0,L:0};let acc=0;const x=pad.l+i*bw;
       const label=new Date(Math.floor((m0+i)/12),(m0+i)%12,1).toLocaleDateString(undefined,{month:'short',year:'numeric'});
       for(const k of SRCS){const h=v[k]/36e5;if(!h)continue;s+=`<rect x="${x+.3}" y="${y(acc+h)}" width="${Math.max(bw-.6,.8)}" height="${y(acc)-y(acc+h)}" fill="${SRC[k].c}"><title>${esc(label)}: ${h.toFixed(1)} h on ${SRC[k].n}</title></rect>`;acc+=h}
       const yr=Math.floor((m0+i)/12);if((m0+i)%12===0&&yr%every===0)s+=`<text x="${x}" y="${H-6}" font-size="11" fill="var(--mute)">${narrow?"'"+String(yr).slice(2):yr}</text>`}
@@ -51,7 +51,7 @@ function viewOverview(){
   const forgot=[...IDX.art.entries()].filter(([k,o])=>k!=='?'&&o.last<now-365*DAY).sort((x,y)=>y[1].ms-x[1].ms).slice(0,10);
   const yA=agg({from:new Date(new Date().getFullYear(),0,1).getTime()});
   main.innerHTML=`<section class="band"><div class="wrap">
-    ${vibeChip()}<h1>${fmtN(a.ms/36e5)} hours of music since ${esc(fmtD(IDX.first))}</h1>
+    <div class="chips" style="margin-bottom:12px">${vibeChip()}<a class="btn sm on" href="#wrapped">Your Wrapped →</a></div><h1>${fmtN(a.ms/36e5)} hours of music since ${esc(fmtD(IDX.first))}</h1>
     <p class="lede">${fmtN(a.n)} plays of ${fmtN(a.T.size)} songs by ${fmtN(a.A.size)} artists across ${yrs.toFixed(1)} years. Every bar is split by where you actually listened.</p>
     <div class="fig" id="river" style="margin-top:20px"></div>${legend()}
     <div class="tiles">

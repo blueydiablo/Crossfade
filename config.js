@@ -3,4 +3,6 @@
 window.CF_CONFIG={
   supabaseUrl:'https://waqncqmhufiddexbqlzt.supabase.co',
   supabaseKey:'sb_publishable_JiVPLuNgz5CzPWgTb2u4hA_8yQKnNc5',
+  // Spotify app Client ID (developer.spotify.com). Public by design; leave '' to hide Spotify.
+  spotifyClientId:'',
 };

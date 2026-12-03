@@ -4,8 +4,8 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAY=864e5, YEAR=365.25*DAY, EST=210000; // EST: assumed length of a scrobble with no duration
-const SRC={S:{n:'Spotify',c:'var(--sp)'},A:{n:'Apple Music',c:'var(--am)'},B:{n:'ListenBrainz',c:'var(--lb)'},L:{n:'Last.fm',c:'var(--lf)'}};
-const SRCS=['S','A','B','L'];
+const SRC={S:{n:'Spotify',c:'var(--sp)'},A:{n:'Apple Music',c:'var(--am)'},X:{n:'Crossfade Live',c:'var(--cx)'},B:{n:'ListenBrainz',c:'var(--lb)'},L:{n:'Last.fm',c:'var(--lf)'}};
+const SRCS=['S','A','X','B','L'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fmtN=n=>Math.round(n).toLocaleString();
 const fmtK=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e4?Math.round(n/1e3)+'k':fmtN(n);
@@ -14,7 +14,7 @@ const fmtD=t=>new Date(t).toLocaleDateString(undefined,{month:'short',year:'nume
 const fmtDay=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 const appleUrl=q=>'https://music.apple.com/us/search?term='+encodeURIComponent(q);
 const msOf=p=>p.ms??p.d??EST;
-const blank=()=>({S:[],A:[],B:[],L:[]});
+const blank=()=>({S:[],A:[],X:[],B:[],L:[]});
 
 /* ---------- storage (IndexedDB, best-effort) ---------- */
 let dbp=null;
@@ -54,15 +54,18 @@ function rebuild(){
   const addT=(k,t)=>{let a=byTitle.get(k);if(!a)byTitle.set(k,a=[]);a.push(t)};
   const sortAll=()=>{for(const a of byTitle.values())a.sort((x,y)=>x-y)};
   const isDup=p=>{const a=byTitle.get(normT(p.k));if(!a)return false;const i=lb(a,p.t-W);return i<a.length&&a[i]<=p.t+W};
-  if(RAW.B.length||RAW.L.length){for(const s of ['S','A'])for(const p of RAW[s])addT(normT(p.k),p.t);sortAll()}
-  const out=[],nameCount=new Map(),short=[],dup={B:0,L:0};
+  if(RAW.X.length||RAW.B.length||RAW.L.length){for(const s of ['S','A'])for(const p of RAW[s])addT(normT(p.k),p.t);sortAll()}
+  const out=[],nameCount=new Map(),short=[],dup={X:0,B:0,L:0};
   const push=(p,s)=>{
     let a=p.a;if(!a&&s==='A')a=prefs.fixes[fixKey(p.k,p.b)]||'';
     const ak=a?normA(a):'?';
-    out.push({t:p.t,s,a,k:p.k,b:p.b||'',ms:p.ms,d:p.d,sk:p.sk||0,ak,tk:ak+'|'+normT(p.k)});
+    out.push({t:p.t,s,a,k:p.k,b:p.b||'',ms:p.ms,d:p.d,sk:p.sk||0,v:p.v,ak,tk:ak+'|'+normT(p.k)});
     if(a){let m=nameCount.get(ak);if(!m)nameCount.set(ak,m=new Map());m.set(a,(m.get(a)||0)+1)}
   };
   for(const s of ['S','A'])for(const p of RAW[s]){if(p.ms!=null&&p.ms<minMs){short.push(p.t);continue}push(p,s)}
+  // Crossfade Live plays (receiver + Spotify sync) come next, then ListenBrainz, then Last.fm; each skips plays already counted
+  const keptX=[];for(const p of RAW.X){if(isDup(p)){dup.X++;continue}push(p,'X');keptX.push(p)}
+  if(keptX.length&&(RAW.B.length||RAW.L.length)){for(const p of keptX)addT(normT(p.k),p.t);sortAll()}
   const keptB=[];for(const p of RAW.B){if(isDup(p)){dup.B++;continue}push(p,'B');keptB.push(p)}
   if(keptB.length&&RAW.L.length){for(const p of keptB)addT(normT(p.k),p.t);sortAll()}
   for(const p of RAW.L){if(isDup(p)){dup.L++;continue}push(p,'L')}
@@ -71,7 +74,7 @@ function rebuild(){
   const art=new Map(),played=new Set(),months=new Map(),years=new Set();
   for(const p of P){
     const d=new Date(p.t),mk=d.getFullYear()*12+d.getMonth();years.add(d.getFullYear());
-    let mo=months.get(mk);if(!mo)months.set(mk,mo={S:0,A:0,B:0,L:0});mo[p.s]+=msOf(p);
+    let mo=months.get(mk);if(!mo)months.set(mk,mo={S:0,A:0,X:0,B:0,L:0});mo[p.s]+=msOf(p);
     let o=art.get(p.ak);if(!o)art.set(p.ak,o={ms:0,n:0,first:p.t,last:p.t,years:new Set()});
     o.ms+=msOf(p);o.n++;o.last=p.t;o.years.add(d.getFullYear());played.add(p.tk);
   }
@@ -83,8 +86,8 @@ function rebuild(){
 }
 
 function agg({from=-Infinity,to=Infinity,src=null,ak=null}={}){
-  const A=new Map,T=new Map,B=new Map,bySrc={S:0,A:0,B:0,L:0};let ms=0,n=0,sk=0;
-  const add=(M,k,m,p)=>{let o=M.get(k);if(!o)M.set(k,o={k,ms:0,n:0,first:p.t,last:p.t,p,src:{S:0,A:0,B:0,L:0}});o.ms+=m;o.n++;o.last=p.t;o.src[p.s]+=m};
+  const A=new Map,T=new Map,B=new Map,bySrc={S:0,A:0,X:0,B:0,L:0};let ms=0,n=0,sk=0;
+  const add=(M,k,m,p)=>{let o=M.get(k);if(!o)M.set(k,o={k,ms:0,n:0,first:p.t,last:p.t,p,src:{S:0,A:0,X:0,B:0,L:0}});o.ms+=m;o.n++;o.last=p.t;o.src[p.s]+=m};
   const i0=from===-Infinity?0:lbT(from);
   for(let i=i0;i<P.length;i++){const p=P[i];if(p.t>=to)break;if((src&&p.s!==src)||(ak&&p.ak!==ak))continue;
     const m=msOf(p);ms+=m;n++;sk+=p.sk;bySrc[p.s]+=m;add(A,p.ak,m,p);add(T,p.tk,m,p);if(p.b)add(B,p.ak+'|'+strip(p.b),m,p)}
@@ -123,7 +126,8 @@ function lbListen(x){
   else if(mm.artist_mbids?.length===1){const k=normA(m.artist_name);if(!MBMAP.has(k))MBMAP.set(k,mm.artist_mbids[0])}
   if(mm.caa_id&&mm.caa_release_mbid&&m.release_name){const ck=albumKey(m.artist_name,m.release_name);if(!CAA.has(ck))CAA.set(ck,`https://coverartarchive.org/release/${mm.caa_release_mbid}/${mm.caa_id}-500.jpg`)}
   const d=+ai.duration_ms||(+ai.duration?ai.duration*1000:0)||null;
-  return {t:Math.round(+x.listened_at*1000),a:m.artist_name,k:m.track_name,b:m.release_name||'',ms:null,d,sk:0};
+  const v=typeof serviceOf==='function'?serviceOf(ai):'';
+  return {t:Math.round(+x.listened_at*1000),a:m.artist_name,k:m.track_name,b:m.release_name||'',ms:null,d,sk:0,...(v?{v}:{})};
 }
 
 async function importFiles(files,after){

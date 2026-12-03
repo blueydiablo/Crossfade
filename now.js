@@ -1,0 +1,57 @@
+'use strict';
+/* Now: the home screen. What's playing, today's numbers ticking up, recent plays, friends listening right now. */
+
+const ago=t=>{const s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';return fmtDay(t)};
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const fmtDur=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+function liveSourcesCard(){
+  const seen=new Map();for(let i=P.length-1;i>=0&&P[i].t>Date.now()-14*DAY;i--){const v=P[i].v||(P[i].s==='A'?'Apple Music':P[i].s==='S'?'Spotify':'');if(v&&!seen.has(v))seen.set(v,P[i].t)}
+  const row=(name,ok,how)=>`<li class="src-row ${ok?'ok':''}"><span class="dot"></span><div><b>${esc(name)}</b><small>${ok?`Live · last play ${esc(ago(ok))}`:how}</small></div></li>`;
+  const sp=HUB.spotify,apple=seen.get('Last.fm')||seen.get('Apple Music')||(RAW.B.length?RAW.B.at(-1).t:0);
+  return `<div class="card"><h2>Live sources</h2><p class="sub">Plays flow straight into Crossfade and appear within seconds.</p><ul class="src-list">
+    ${row('Spotify',sp?(seen.get('Spotify')||Date.parse(sp.updated_at)):0,USER?'Connect Spotify directly.':'Sign in, then connect Spotify directly.')}
+    ${row('SoundCloud & web players',seen.get('SoundCloud')||seen.get('YouTube')||seen.get('Bandcamp'),'Add your private Crossfade link to Web Scrobbler.')}
+    ${row('Apple Music',apple,'Goes Apple Music → Last.fm → ListenBrainz → Crossfade. Takes a few minutes to set up.')}
+  </ul><p class="chips" style="margin-top:14px"><a class="btn on" href="#connect">Manage connections</a></p>${LIVE.err?`<p class="err">${esc(LIVE.err)}</p>`:''}</div>`;
+}
+
+function viewNow(){
+  const n=LIVE.now,last=n?null:(LIVE.last||(P.length?{a:P.at(-1).a,k:P.at(-1).k,b:P.at(-1).b,ended:P.at(-1).t,via:P.at(-1).v||SRC[P.at(-1).s].n}:null));
+  const t=n||last,s=liveStats();
+  const recent=P.slice(-24).reverse();
+  const cover=t?(t.b?albumArt(t.a,t.b,'np'):artTile('t',t.a,t.k,'np')):'<span class="art np"><i>♪</i></span>';
+  const ak=t?normA(t.a):null,known=ak&&IDX?.art.get(ak);
+  main.innerHTML=`<section class="band now-band"><div class="wrap now">
+    <div class="np-cover">${cover}</div>
+    <div class="np-meta">
+      <p class="np-status">${n?`<span class="eq"><i></i><i></i><i></i></span>Playing now${n.via?` · ${esc(n.via)}`:''}`:t?`Last played ${esc(ago(t.ended))}${t.via?` · ${esc(t.via)}`:''}`:'Nothing playing yet'}</p>
+      <h1 class="np-title">${t?esc(t.k):(USER||prefs.lbUser)?'Press play anywhere':'Connect a live source'}</h1>
+      <p class="np-artist">${t?(known?aLink(ak,t.a):esc(t.a))+(t.b?` <span>· ${esc(t.b)}</span>`:''):(USER||prefs.lbUser)?'Crossfade is listening. Start a song on any connected service.':'Connect a service to stream your plays in live.'}</p>
+      ${n?.dur?`<div class="np-bar"><i id="nowProg"></i></div><p class="np-time"><span id="nowElapsed">0:00</span><span>${fmtDur(n.dur)}</span></p>`:''}
+      ${t?`<p class="chips"><a class="btn on" href="${appleUrl(t.a+' '+t.k)}" target="_blank" rel="noopener">Open in Apple Music ↗</a>${known?`<a class="btn" href="${artistHref(ak)}">${esc(t.a)}</a>`:''}</p>`:''}
+    </div>
+    <div class="np-tiles">
+      <div class="tile"><small>Today</small><strong><span id="liveMins">${fmtN(s.mins)}</span><em> min</em></strong><span class="note">${fmtN(s.plays)} plays${s.yMins?` · yesterday ${fmtN(s.yMins)}`:''}</span></div>
+      <div class="tile"><small>Streak</small><strong>${s.streak}<em> day${s.streak===1?'':'s'}</em></strong><span class="note">${s.streak?'in a row with music':'play something to start one'}</span></div>
+      <div class="tile"><small>Top today</small><strong class="ell">${s.topA?esc(aName(s.topA.k)):'—'}</strong><span class="note">${s.topA?fmtH(s.topA.ms):'nothing yet'}</span></div>
+    </div>
+  </div></section>
+  <section class="band" style="padding-top:0"><div class="wrap cols">
+    <div class="card"><h2>Recently played</h2>${recent.length?`<ol class="rows">${recent.map(p=>`<li class="row art-row"><span class="rk tiny" style="--c:${SRC[p.s].c}">${p.t>startOfDay()?esc(clock(p.t)):esc(new Date(p.t).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span>${songArt(p.a,p.k,p.b)}<div class="nm"><b>${extLink(appleUrl(p.a+' '+p.k),p.k)}</b><small>${aLink(p.ak,p.a)}${p.v?` · ${esc(p.v)}`:''}</small></div><span class="v"><i class="srcdot" style="background:${SRC[p.s].c}" title="${SRC[p.s].n}"></i></span></li>`).join('')}</ol>`:'<p class="note">Your plays will show up here.</p>'}</div>
+    <div style="display:grid;gap:clamp(16px,3vw,40px);align-content:start">
+      ${USER&&PROFILE?`<div class="card"><h2>Friends listening now</h2><div id="frNow"><p class="note">Checking…</p></div></div>`:''}
+      ${liveSourcesCard()}
+    </div>
+  </div></section>`;
+  hydrateArt(main);paintLiveTicks();
+  if(USER&&PROFILE)(async()=>{try{if(!FR)await loadFriends();await pollFriendsNow();paintFriendsNow()}catch(e){const b=$('#frNow');if(b)b.innerHTML='<p class="note">Couldn\'t load friends.</p>'}})();
+}
+function paintFriendsNow(){
+  const box=$('#frNow');if(!box||!FR)return;
+  const list=FR.friends.map(f=>({f,l:LIVE.friends.get(f.id)})).sort((a,b)=>(b.l?.now?1:0)-(a.l?.now?1:0));
+  if(!list.length){box.innerHTML='<p class="note">Add friends on the Friends tab to see what they\'re playing.</p>';return}
+  box.innerHTML=`<ol class="rows">${list.map(({f,l})=>{const nm=f.profile.display_name||f.profile.username,n=l?.now;
+    return `<li class="row art-row"><span class="rk"></span>${n?(n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')):friendAvatar(f.summary,nm,'sm')}<div class="nm"><b><a class="lnk" href="#f/${encodeURIComponent(f.profile.username)}">${esc(nm)}</a></b><small>${n?`${esc(n.k)} · ${esc(n.a)}`:f.summary?.lb?'Not playing right now':'Hasn\'t connected ListenBrainz'}</small></div><span class="v">${n?'<span class="eq"><i></i><i></i><i></i></span>':''}</span></li>`}).join('')}</ol>`;
+  hydrateArt(box);
+}
