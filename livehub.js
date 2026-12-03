@@ -1,6 +1,6 @@
 'use strict';
 /* Crossfade Live: plays sent straight to Crossfade.
-   - a private token per person for Web Scrobbler (SoundCloud & web players) and ListenBrainz-compatible apps
+   - a private token per person for ListenBrainz-compatible apps (not shown in the app right now)
    - a direct Spotify connection (server checks every minute, and every 20s while the app is open)
    - instant updates through Supabase Realtime */
 
@@ -110,49 +110,38 @@ async function startHub(){
 function copyBtn(text,label='Copy'){return `<button class="sm" data-copy="${esc(text)}">${label}</button>`}
 function viewConnect(){
   const signed=USER&&PROFILE,tok=HUB.tokens?.[0]?.token,sp=HUB.spotify;
-  const webhook=tok?`${RECEIVER}/webhook?token=${tok}`:'';
-  const recentBy=v=>{for(let i=P.length-1;i>=0&&P[i].t>Date.now()-14*DAY;i--)if((P[i].v||'')===v)return P[i].t;return 0};
+    const recentBy=v=>{for(let i=P.length-1;i>=0&&P[i].t>Date.now()-14*DAY;i--)if((P[i].v||'')===v)return P[i].t;return 0};
+  const lbLast=RAW.B.length?RAW.B.at(-1).t:0;
+  const iphoneNote='On iPhone, do this in Safari (not the Home Screen app); you\'re sent back here once you approve.';
   main.innerHTML=`<section class="band"><div class="wrap narrow">
-    <h1>Connections</h1><p class="lede">Plays from every service, sent straight to Crossfade and shown the moment they happen.</p>
-    ${!signed?`<div class="card" style="margin-top:20px"><h2>Sign in first</h2><p class="sub">Live connections belong to your Crossfade account, so they work on every device.</p><a class="btn on" href="#friends">Sign in or create an account</a></div>`:`
-    <div class="card conn" style="margin-top:20px"><div class="conn-h"><span class="logo" style="background:#1db954">S</span><div><h2>Spotify</h2><p class="sub">Direct from Spotify, checked every minute, even with Crossfade closed.</p></div></div>
+    <h1>Connections</h1><p class="lede">Crossfade works with Spotify and Apple Music. Connect once and your plays stream in by themselves, on every device you use.</p>
+    ${!signed?`<div class="card" style="margin-top:20px"><h2>Sign in first</h2><p class="sub">Connections belong to your Crossfade account, so they work on every device.</p><a class="btn on" href="#friends">Sign in or create an account</a></div>`:`
+    <div class="card conn" style="margin-top:20px"><div class="conn-h"><span class="logo" style="background:#1db954">S</span><div><h2>Spotify</h2><p class="sub">Direct to Crossfade. Checked every minute, even with Crossfade closed.</p></div></div>
       ${sp?`<p><span class="pill ok">Connected${sp.spotify_name?` as ${esc(sp.spotify_name)}`:''}</span> ${sp.status==='reconnect'?'<span class="err">Spotify needs you to reconnect.</span>':''} <span class="note">${sp.last_played_at?`Latest play synced ${esc(ago(Date.parse(sp.last_played_at)))}`:''}</span></p>
         <p class="chips">${sp.status==='reconnect'?'<button class="on" id="spGo">Reconnect Spotify</button>':''}<button class="sm" id="spSync">Sync now</button><button class="sm" id="spOff">Disconnect</button></p>`
-      :CFG.spotifyClientId?`<p class="chips"><button class="on" id="spGo">Connect Spotify</button></p><p class="note">On iPhone, do this in Safari (not the Home Screen app). Spotify sends you back here once you approve. The site owner may need to add your Spotify email first (Spotify limits apps like this to 5 people).</p>`
-      :`<p class="note">Spotify isn't switched on for this site yet. The site owner adds a Spotify app ID to enable it.</p>`}
+      :CFG.spotifyClientId?`<p class="chips"><button class="on" id="spGo">Connect Spotify</button></p><p class="note">${iphoneNote} Spotify only allows a few people per app like this, so the site owner may need to add your Spotify email first.</p>`
+      :`<p class="note">Spotify isn't switched on for this site yet.</p>`}
     </div>
-    <div class="card conn"><div class="conn-h"><span class="logo" style="background:#ff5500">☁</span><div><h2>SoundCloud &amp; web players</h2><p class="sub">SoundCloud, YouTube, Bandcamp and 100+ sites, via the free Web Scrobbler extension.</p></div></div>
-      ${tok?`<ol class="steps"><li>Install <b>Web Scrobbler</b>: Chrome/Edge/Firefox on a computer, or the App Store version for Safari on iPhone.</li>
-        <li>Open its settings → <b>Accounts</b> → <b>Webhook</b> → add this address:</li></ol>
-        <div class="codebox"><code>${esc(webhook)}</code>${copyBtn(webhook)}</div>
-        <ol class="steps" start="3"><li>Play something on SoundCloud in that browser. It shows up on your Now screen within seconds.</li></ol>
-        ${recentBy('SoundCloud')?`<p><span class="pill ok">Receiving · last play ${esc(ago(recentBy('SoundCloud')))}</span></p>`:''}`
-      :`<p class="chips"><button class="on" id="mkTok">Create my private link</button></p>`}
-    </div>
-    <div class="card conn"><div class="conn-h"><span class="logo" style="background:#353070">⇄</span><div><h2>Other apps (Android, desktop, Plex…)</h2><p class="sub">Any app that lets you set a custom <b>ListenBrainz</b> server can send straight to Crossfade.</p></div></div>
-      ${tok?`<p class="note">In the app's ListenBrainz settings, use:</p>
-        <div class="codebox"><small>Server / API URL</small><code>${esc(RECEIVER)}</code>${copyBtn(RECEIVER)}</div>
-        <div class="codebox"><small>Token</small><code>${esc(tok)}</code>${copyBtn(tok)}</div>
-        <p class="note">Works with Pano Scrobbler (Android), Navidrome, Jellyfin and other ListenBrainz-compatible players. Keep the token private, since it lets apps add plays to your account. <button class="sm" id="rotTok">Make a new token</button></p>`
-      :`<p class="note">Create your private link above first.</p>`}
-    </div>
-    <div class="card conn"><div class="conn-h"><span class="logo" style="background:#fa2d48">♪</span><div><h2>Apple Music</h2><p class="sub">Apple doesn't let any website see what you're playing, so Apple Music takes one extra hop.</p></div></div>
-      <div class="flow"><span>Apple Music</span><i>→</i><span>scrobbler app</span><i>→</i><span>Last.fm</span><i>→</i><span>ListenBrainz</span><i>→</i><span class="me">Crossfade</span></div>
-      <ol class="steps"><li><b>On your iPhone</b>, install a free Apple Music scrobbler such as <b>Orchard</b> (or QuietScrob / FastScrobbler) and sign it into your <b>Last.fm</b> account. It reports each song as you play it.</li>
-        <li><b>On listenbrainz.org</b> (free account): Settings → Connect services → <b>Last.fm</b>, enter your Last.fm username. New plays copy over within a couple of minutes.</li>
-        <li><b>Here</b>: enter your ListenBrainz username below. Crossfade checks it every 15 seconds while open and catches up whenever you return.</li></ol>
+    <div class="card conn"><div class="conn-h"><span class="logo" style="background:#fa2d48">♪</span><div><h2>Apple Music</h2><p class="sub">Through ListenBrainz, because Apple doesn't let any website see what you play.</p></div></div>
+      <div class="disclaimer"><b>ListenBrainz is only used for Apple Music.</b> Spotify connects straight to Crossfade. ListenBrainz is a free, open, non-profit service that simply carries your Apple Music plays across.</div>
+      <div class="flow"><span>Apple Music</span><i>→</i><span>iPhone scrobbler app</span><i>→</i><span>ListenBrainz</span><i>→</i><span class="me">Crossfade</span></div>
+      <ol class="steps"><li>Create a free account at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>.</li>
+        <li>On your iPhone, install a free app that sends Apple Music plays to ListenBrainz, such as <b>FastScrobbler</b>, <b>ListenBrief</b> or <b>Scrobbler for ListenBrainz</b>, and connect it to your ListenBrainz account.</li>
+        <li>Enter your ListenBrainz username here:</li></ol>
       <div class="inline" style="max-width:460px"><input id="cLb" placeholder="ListenBrainz username" autocapitalize="off" value="${esc(prefs.lbUser||'')}"><button class="sm on" id="cLbSave">Save</button></div>
-      <p class="note">Expect Apple Music songs a minute or two after they finish, and no instant “playing now” (Apple's limit, not Crossfade's). ${recentBy('Last.fm')||RAW.B.length?`<span class="pill ok">Receiving via ListenBrainz</span>`:''}</p>
-    </div>`}
+      <p class="note">Apple Music plays appear a minute or two after they finish, with no instant “playing now”. That's Apple's limit, not Crossfade's. ${lbLast?`<span class="pill ok">Receiving · last play ${esc(ago(lbLast))}</span>`:''}</p>
+    </div>
+    `}
   </div></section>`;
   $$('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch(e){toast('Copy failed: select and copy it instead')}});
   const g=$('#spGo');if(g)g.onclick=()=>connectSpotify().catch(e=>toast(e.message));
-  const ss=$('#spSync');if(ss)ss.onclick=async()=>{ss.disabled=true;await pokeSpotify(true);await pullServerListens();rebuild();await loadSpotifyStatus();render()};
+  $$('#spSync').forEach(ss=>ss.onclick=async()=>{ss.disabled=true;await pokeSpotify(true);await pullServerListens();rebuild();await loadSpotifyStatus().catch(()=>{});await render()});
   const so=$('#spOff');if(so)so.onclick=async()=>{if(so.dataset.sure){await unlinkSpotify();render()}else{so.dataset.sure=1;so.textContent='Tap again to disconnect'}};
-  const mk=$('#mkTok');if(mk)mk.onclick=async()=>{mk.disabled=true;try{await createToken('Crossfade link')}catch(e){toast(e.message)}render()};
+  const mk=$('#mkTok');if(mk)mk.onclick=async()=>{mk.disabled=true;try{await createToken('Crossfade link')}catch(e){toast(e.message)}render();const d=$('details.adv');if(d)d.open=true};
   const rt=$('#rotTok');if(rt)rt.onclick=async()=>{if(!rt.dataset.sure){rt.dataset.sure=1;rt.textContent='Tap again: old links stop working';return}
-    const old=HUB.tokens.map(t=>t.token);await createToken('Crossfade link');for(const t of old)await revokeToken(t);render()};
+    const old=HUB.tokens.map(t=>t.token);await createToken('Crossfade link');for(const t of old)await revokeToken(t);render();const d=$('details.adv');if(d)d.open=true};
   const ls=$('#cLbSave');if(ls)ls.onclick=async()=>{prefs.lbUser=$('#cLb').value.trim();await savePrefs();startLive();toast('Saved');render()};
-  if(signed&&!HUB.tokens)loadTokens().then(()=>{if(curView()==='connect')render()});
-  if(signed&&HUB.spotify===null&&!HUB._spLoaded){HUB._spLoaded=1;loadSpotifyStatus().then(()=>{if(curView()==='connect')render()}).catch(()=>{})}
+  if(signed&&!HUB.tokens)loadTokens().then(()=>{if(curView()==='connect'&&!$('details.adv')?.open)render()});
+  if(signed&&!HUB._stLoaded){HUB._stLoaded=1;Promise.allSettled([loadSpotifyStatus()]).then(()=>{if(curView()==='connect')render()})}
 }
+

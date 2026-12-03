@@ -1,6 +1,6 @@
 'use strict';
 /* "Your vibe": the site's palette and display type follow the listener's genres.
-   Genres come from iTunes artist genres, MusicBrainz tags and Last.fm tags (when available),
+   Genres come from iTunes artist genres, and MusicBrainz tags,
    weighted by recent listening. The listener can override it. */
 
 const THEMES={
@@ -57,7 +57,7 @@ function themeOfGenre(g){g=g.toLowerCase();for(const [re,t,w] of GENRE_RULES)if(
 function applyTheme(id){
   const t=THEMES[id]||THEMES.crossfade,r=document.documentElement.style;
   for(const k of ['bg','card','ink','mute','line','soft'])r.setProperty('--'+k,`light-dark(${t.L[k]},${t.D[k]})`);
-  r.setProperty('--acc',t.acc);r.setProperty('--acc2',t.acc2);
+  r.setProperty('--vacc',t.acc);r.setProperty('--vacc2',t.acc2);
   r.setProperty('--fd',`"${t.font}",Archivo,Inter,system-ui,sans-serif`);r.setProperty('--fw',t.w);
   r.setProperty('--hi',`light-dark(${t.L.ink},${t.D.ink})`);
   const id2='font-'+t.font.replace(/\s/g,'');

@@ -1,5 +1,5 @@
 /* VOICE: personal, confident, a little nocturnal: a record nerd's private almanac.
-   IDEA: a DJ crossfader, several decks (Spotify green, Apple red, ListenBrainz violet, Last.fm amber) blended into one history.
+   IDEA: a DJ crossfader, several decks (Spotify green, Apple red) blended into one history.
    PICTURE: the "river": monthly listening stacked by source, with the platform switch marked.
    COLOUR and TYPE: ink at night, near-white by day; source colours carry meaning everywhere. Archivo 800 titles, Inter text.
    LAYOUT: desktop top tabs; phone bottom tab bar with safe areas; cards collapse to one column under 760px. */
@@ -280,3 +280,6 @@ body.has-mini{padding-bottom:calc(var(--navh) + 80px)}
 .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 10px;font-size:13px;font-weight:600}
 .flow span{padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent)}.flow span.me{background:var(--acc);color:#fff}.flow i{font-style:normal;color:var(--mute)}
 .pill.ok{background:color-mix(in srgb,#2bd576 22%,transparent);color:light-dark(#0b6b3a,#7ff0b0)}
+
+.disclaimer{margin:10px 0 12px;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.5;background:color-mix(in srgb,var(--lb) 16%,transparent);border:1px solid color-mix(in srgb,var(--lb) 40%,transparent)}
+details.adv summary{font-size:17px}details.adv[open] summary{margin-bottom:4px}

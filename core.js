@@ -4,8 +4,8 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAY=864e5, YEAR=365.25*DAY, EST=210000; // EST: assumed length of a scrobble with no duration
-const SRC={S:{n:'Spotify',c:'var(--sp)'},A:{n:'Apple Music',c:'var(--am)'},X:{n:'Crossfade Live',c:'var(--cx)'},B:{n:'ListenBrainz',c:'var(--lb)'},L:{n:'Last.fm',c:'var(--lf)'}};
-const SRCS=['S','A','X','B','L'];
+const SRC={S:{n:'Spotify',c:'var(--sp)'},A:{n:'Apple Music',c:'var(--am)'},X:{n:'Crossfade Live',c:'var(--cx)'},B:{n:'Apple Music (ListenBrainz)',c:'var(--lb)'}};
+const SRCS=['S','A','X','B'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fmtN=n=>Math.round(n).toLocaleString();
 const fmtK=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e4?Math.round(n/1e3)+'k':fmtN(n);
@@ -13,20 +13,19 @@ const fmtH=ms=>{const h=ms/36e5;return h>=100?fmtN(h)+' h':h>=1?h.toFixed(1)+' h
 const fmtD=t=>new Date(t).toLocaleDateString(undefined,{month:'short',year:'numeric'});
 const fmtDay=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 const PLAYERS={apple:['Apple Music',q=>'https://music.apple.com/search?term='+encodeURIComponent(q)],spotify:['Spotify',q=>'https://open.spotify.com/search/'+encodeURIComponent(q)],
-  youtube:['YouTube Music',q=>'https://music.youtube.com/search?q='+encodeURIComponent(q)],soundcloud:['SoundCloud',q=>'https://soundcloud.com/search?q='+encodeURIComponent(q)],
-  deezer:['Deezer',q=>'https://www.deezer.com/search/'+encodeURIComponent(q)],tidal:['Tidal',q=>'https://listen.tidal.com/search?q='+encodeURIComponent(q)]};
+};
 let _player=null;
 function playerId(){ // the person's choice, else the service they've used most lately
   if(prefs.player&&prefs.player!=='auto'&&PLAYERS[prefs.player])return prefs.player;
   if(_player)return _player;
-  const c={};const map={S:'spotify',A:'apple'},vmap={Spotify:'spotify','Apple Music':'apple',YouTube:'youtube',SoundCloud:'soundcloud',Deezer:'deezer',Tidal:'tidal'};
+  const c={};const map={S:'spotify',A:'apple'},vmap={Spotify:'spotify','Apple Music':'apple'};
   const cut=(P.at(-1)?.t||0)-90*DAY;for(let i=P.length-1;i>=0&&P[i].t>=cut;i--){const id=vmap[P[i].v]||map[P[i].s];if(id)c[id]=(c[id]||0)+1}
   _player=Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||'apple';return _player;
 }
 const playerName=()=>PLAYERS[playerId()][0];
 const appleUrl=q=>PLAYERS[playerId()][1](q); // (kept name: every "open" link goes through here)
 const msOf=p=>p.ms??p.d??EST;
-const blank=()=>({S:[],A:[],X:[],B:[],L:[]});
+const blank=()=>({S:[],A:[],X:[],B:[]});
 
 /* ---------- storage (IndexedDB, best-effort) ---------- */
 let dbp=null;
@@ -50,7 +49,7 @@ const lb=(arr,x)=>{let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;if(arr
 
 /* ---------- state ---------- */
 let RAW=blank(), META={demo:false}, P=[], IDX=null;
-const DEFAULT_PREFS={player:'auto',minSec:30,lfmKey:'',lfmUser:'',lbUser:'',lbToken:'',hl:2,pop:.4,seeds:40,known:3,fixes:{},likes:[],nopes:[],req:{},ob:{},themeChoice:'auto',vibe:null,cloud:true,share:true};
+const DEFAULT_PREFS={player:'auto',minSec:30,lbUser:'',lbToken:'',hl:2,pop:.4,seeds:40,known:3,fixes:{},likes:[],nopes:[],req:{},ob:{},themeChoice:'auto',vibe:null,cloud:true,share:true};
 let prefs={...DEFAULT_PREFS};
 const savePrefs=()=>kset('prefs',prefs);
 const NAMES=new Map();       // artistKey -> display name
@@ -60,14 +59,14 @@ const aName=k=>k==='?'?'Unknown artist':(NAMES.get(k)||k);
 
 function rebuild(){
   const minMs=prefs.minSec*1000;
-  // Scrobble sources (ListenBrainz, Last.fm) are dropped when Spotify/Apple (or an earlier scrobble source)
+  // Live plays (Crossfade, ListenBrainz) are dropped when Spotify/Apple exports (or an earlier live source)
   // already has the same song title within 15 minutes, so a play is never counted twice.
   const byTitle=new Map(),W=15*6e4;
   const addT=(k,t)=>{let a=byTitle.get(k);if(!a)byTitle.set(k,a=[]);a.push(t)};
   const sortAll=()=>{for(const a of byTitle.values())a.sort((x,y)=>x-y)};
   const isDup=p=>{const a=byTitle.get(normT(p.k));if(!a)return false;const i=lb(a,p.t-W);return i<a.length&&a[i]<=p.t+W};
-  if(RAW.X.length||RAW.B.length||RAW.L.length){for(const s of ['S','A'])for(const p of RAW[s])addT(normT(p.k),p.t);sortAll()}
-  const out=[],nameCount=new Map(),short=[],dup={X:0,B:0,L:0};
+  if(RAW.X.length||RAW.B.length){for(const s of ['S','A'])for(const p of RAW[s])addT(normT(p.k),p.t);sortAll()}
+  const out=[],nameCount=new Map(),short=[],dup={X:0,B:0};
   const push=(p,s)=>{
     let a=p.a;if(!a&&s==='A')a=prefs.fixes[fixKey(p.k,p.b)]||'';
     const ak=a?normA(a):'?';
@@ -75,18 +74,16 @@ function rebuild(){
     if(a){let m=nameCount.get(ak);if(!m)nameCount.set(ak,m=new Map());m.set(a,(m.get(a)||0)+1)}
   };
   for(const s of ['S','A'])for(const p of RAW[s]){if(p.ms!=null&&p.ms<minMs){short.push(p.t);continue}push(p,s)}
-  // Crossfade Live plays (receiver + Spotify sync) come next, then ListenBrainz, then Last.fm; each skips plays already counted
+  // Crossfade Live plays (Spotify sync) come next, then ListenBrainz (Apple Music); each skips plays already counted
   const keptX=[];for(const p of RAW.X){if(isDup(p)){dup.X++;continue}push(p,'X');keptX.push(p)}
-  if(keptX.length&&(RAW.B.length||RAW.L.length)){for(const p of keptX)addT(normT(p.k),p.t);sortAll()}
-  const keptB=[];for(const p of RAW.B){if(isDup(p)){dup.B++;continue}push(p,'B');keptB.push(p)}
-  if(keptB.length&&RAW.L.length){for(const p of keptB)addT(normT(p.k),p.t);sortAll()}
-  for(const p of RAW.L){if(isDup(p)){dup.L++;continue}push(p,'L')}
+  if(keptX.length&&RAW.B.length){for(const p of keptX)addT(normT(p.k),p.t);sortAll()}
+  for(const p of RAW.B){if(isDup(p)){dup.B++;continue}push(p,'B')}
   out.sort((x,y)=>x.t-y.t);P=out;NAMES.clear();_player=null;
   for(const [k,m] of nameCount){let best='',n=-1;for(const [d,c] of m)if(c>n){n=c;best=d}NAMES.set(k,best)}
   const art=new Map(),played=new Set(),months=new Map(),years=new Set();
   for(const p of P){
     const d=new Date(p.t),mk=d.getFullYear()*12+d.getMonth();years.add(d.getFullYear());
-    let mo=months.get(mk);if(!mo)months.set(mk,mo={S:0,A:0,X:0,B:0,L:0});mo[p.s]+=msOf(p);
+    let mo=months.get(mk);if(!mo)months.set(mk,mo={S:0,A:0,X:0,B:0});mo[p.s]+=msOf(p);
     let o=art.get(p.ak);if(!o)art.set(p.ak,o={ms:0,n:0,first:p.t,last:p.t,years:new Set()});
     o.ms+=msOf(p);o.n++;o.last=p.t;o.years.add(d.getFullYear());played.add(p.tk);
   }
@@ -102,8 +99,8 @@ function rebuild(){
 }
 
 function agg({from=-Infinity,to=Infinity,src=null,ak=null}={}){
-  const A=new Map,T=new Map,B=new Map,bySrc={S:0,A:0,X:0,B:0,L:0};let ms=0,n=0,sk=0;
-  const add=(M,k,m,p)=>{let o=M.get(k);if(!o)M.set(k,o={k,ms:0,n:0,first:p.t,last:p.t,p,src:{S:0,A:0,X:0,B:0,L:0}});o.ms+=m;o.n++;o.last=p.t;o.src[p.s]+=m};
+  const A=new Map,T=new Map,B=new Map,bySrc={S:0,A:0,X:0,B:0};let ms=0,n=0,sk=0;
+  const add=(M,k,m,p)=>{let o=M.get(k);if(!o)M.set(k,o={k,ms:0,n:0,first:p.t,last:p.t,p,src:{S:0,A:0,X:0,B:0}});o.ms+=m;o.n++;o.last=p.t;o.src[p.s]+=m};
   const i0=from===-Infinity?0:lbT(from);
   for(let i=i0;i<P.length;i++){const p=P[i];if(p.t>=to)break;if((src&&p.s!==src)||(ak&&p.ak!==ak))continue;
     const m=msOf(p);ms+=m;n++;sk+=p.sk;bySrc[p.s]+=m;add(A,p.ak,m,p);add(T,p.tk,m,p);if(p.b)add(B,p.ak+'|'+strip(p.b),m,p)}
@@ -227,7 +224,7 @@ async function importFiles(files,after){
 
 /* ---------- backup / restore ---------- */
 async function makeBackup(){
-  const {lfmKey,lbToken,...safePrefs}=prefs; // keys and tokens are never written to backups
+  const {lfmKey,lfmUser,lbToken,...safePrefs}=prefs; // keys and tokens are never written to backups
   const data={app:'crossfade',v:2,at:Date.now(),META,prefs:safePrefs,mbmap:Object.fromEntries(MBMAP),RAW};
   const json=JSON.stringify(data),stamp=new Date().toLocaleDateString('en-CA');
   let blob,name;
@@ -248,7 +245,7 @@ async function restoreBackup(file){
 async function restoreBackupData(j){
   if(j.app!=='crossfade'||!j.RAW){log('That file is not a Crossfade backup.');return}
   RAW={...blank(),...j.RAW};META=j.META||{demo:false};
-  prefs={...DEFAULT_PREFS,...j.prefs,lfmKey:prefs.lfmKey,lbToken:prefs.lbToken};
+  prefs={...DEFAULT_PREFS,...j.prefs,lbToken:prefs.lbToken};delete prefs.lfmKey;delete prefs.lfmUser;
   MBMAP.clear();for(const [k,v] of Object.entries(j.mbmap||{}))MBMAP.set(k,v);
   await Promise.all([...SRCS.map(s=>kset('raw:'+s,RAW[s])),kset('meta',META),savePrefs(),saveMb()]);
   log('✓ Restored backup from '+fmtDay(j.at)+': '+SRCS.map(s=>SRC[s].n+' '+fmtN(RAW[s].length)).join(', '));

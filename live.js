@@ -1,7 +1,7 @@
 'use strict';
 /* Live: what's playing right now and today's numbers, updated while Crossfade is open.
-   ListenBrainz is the hub (Spotify, Web Scrobbler/SoundCloud, Last.fm-imported Apple Music plays all land there).
-   Last.fm is read directly too when a key is present. Plays missed while the app was closed are caught up on open. */
+   Spotify comes straight from Crossfade's server; Apple Music comes through ListenBrainz.
+   Plays missed while the app was closed are caught up on open. */
 
 const LIVE={now:null,since:0,last:null,tick:0,timer:null,err:'',friends:new Map(),polling:false,lastSync:0};
 const SERVICE=[[/spotify/i,'Spotify'],[/soundcloud/i,'SoundCloud'],[/youtube/i,'YouTube'],[/apple|itunes|music\.app/i,'Apple Music'],[/tidal/i,'Tidal'],[/deezer/i,'Deezer'],[/bandcamp/i,'Bandcamp'],[/last\.?fm/i,'Last.fm'],[/plex|jellyfin|navidrome/i,'your library']];
@@ -19,11 +19,7 @@ async function livePoll(){
       const j=await getJSON(`${LB}/user/${encodeURIComponent(prefs.lbUser)}/playing-now`,{gate:GATE.lb,headers:lbHeaders()});
       now=nowFromLB(j?.payload?.listens?.[0]);
     }
-    if(!now&&hasLfm()&&prefs.lfmUser){
-      try{const j=await lfm({method:'user.getrecenttracks',user:prefs.lfmUser,limit:'2'},{cache:false});
-        const t=[].concat(j?.recenttracks?.track||[])[0];
-        if(t?.['@attr']?.nowplaying)now={a:t.artist?.['#text']||'',k:t.name,b:t.album?.['#text']||'',dur:0,via:'',src:'Last.fm'}}catch(e){}
-    }
+    if(USER&&PROFILE){const srv=freshServerNow();if(srv)now=srv} // direct Spotify wins, even if it arrived mid-poll
     const changed=nowKey(now)!==nowKey(LIVE.now);
     if(changed){if(LIVE.now)LIVE.last={...LIVE.now,ended:Date.now()};LIVE.now=now;LIVE.since=Date.now()}
     // pull new finished listens when the song changes, and at least every minute
@@ -39,7 +35,7 @@ async function livePoll(){
   finally{LIVE.polling=false}
 }
 function startLive(){
-  stopLive();if(!prefs.lbUser&&!(hasLfm()&&prefs.lfmUser)&&!USER)return;
+  stopLive();if(!prefs.lbUser&&!USER)return;
   const go=()=>{if(document.visibilityState==='visible')livePoll()};
   go();LIVE.timer=setInterval(go,15000);
 }

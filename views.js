@@ -15,7 +15,7 @@ function river(el){
     const step=max>160?80:max>80?40:max>40?20:max>20?10:5,y=h=>H-pad.b-(h/max)*(H-pad.t-pad.b);let s='';
     for(let g=0;g<=max;g+=step)s+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${pad.l-6}" y="${y(g)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${g}h</text>`;
     const yrs=Math.ceil(n/12),every=narrow?(yrs>8?3:2):(yrs>14?2:1);
-    for(let i=0;i<n;i++){const v=IDX.months.get(m0+i)||{S:0,A:0,X:0,B:0,L:0};let acc=0;const x=pad.l+i*bw;
+    for(let i=0;i<n;i++){const v=IDX.months.get(m0+i)||{S:0,A:0,X:0,B:0};let acc=0;const x=pad.l+i*bw;
       const label=new Date(Math.floor((m0+i)/12),(m0+i)%12,1).toLocaleDateString(undefined,{month:'short',year:'numeric'});
       for(const k of SRCS){const h=v[k]/36e5;if(!h)continue;s+=`<rect x="${x+.3}" y="${y(acc+h)}" width="${Math.max(bw-.6,.8)}" height="${y(acc)-y(acc+h)}" fill="${SRC[k].c}"><title>${esc(label)}: ${h.toFixed(1)} h on ${SRC[k].n}</title></rect>`;acc+=h}
       const yr=Math.floor((m0+i)/12);if((m0+i)%12===0&&yr%every===0)s+=`<text x="${x}" y="${H-6}" font-size="11" fill="var(--mute)">${narrow?"'"+String(yr).slice(2):yr}</text>`}
@@ -33,7 +33,7 @@ function rows(list,kind){const max=list[0]?.ms||1;return `<ol class="rows">${lis
   return `<li class="row art-row"><span class="rk">${i+1}</span>${art}<div class="nm"><b>${t}</b><small>${sub}</small><div class="segs">${segs(o,max)}</div></div><span class="v">${fmtH(o.ms)}${kind!=='A'?`<small>${fmtN(o.n)} plays</small>`:''}</span></li>`}).join('')}</ol>`}
 
 function emptyView(){return `<section class="band"><div class="wrap empty"><h1>Your music, minus the algorithm.</h1>
-  <p class="lede" style="margin-inline:auto">Crossfade merges your Spotify, Apple Music, ListenBrainz and Last.fm history into one set of stats, then finds new music from open listening data, with no platform deciding what you hear. Everything stays on this device.</p>
+  <p class="lede" style="margin-inline:auto">Crossfade merges your Spotify and Apple Music history into one set of stats, then finds new music from open listening data, with no platform deciding what you hear. Everything stays on this device.</p>
   <div class="chips"><a class="btn on" href="#start">Get started</a><button id="demoBtn">Try it with demo data</button></div></div></section>`}
 
 function recentCard(){

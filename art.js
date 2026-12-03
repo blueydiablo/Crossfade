@@ -52,11 +52,14 @@ async function artistGenre(k,name){
 }
 
 // key formats: a:<artistKey> | al:<artistKey>|<album> | t:<artistKey>|<track>
-async function artFor(el){
-  const key=el.dataset.art;if(ARTMEM.has(key))return ARTMEM.get(key);
+const artKey=(kind,artist,second)=>{const ak=normA(artist);return kind==='a'?'a:'+ak:kind==='al'?'al:'+ak+'|'+strip(second):'t:'+ak+'|'+normT(second)};
+async function artUrl(kind,artist,second=''){return lookupArt(artKey(kind,artist,second),artist,second)}
+async function artFor(el){return lookupArt(el.dataset.art,el.dataset.a||'',el.dataset.b||'')}
+async function lookupArt(key,a,b){
+  if(ARTMEM.has(key))return ARTMEM.get(key);
   const c=await kget('art:'+key);
   if(c&&(c.u||Date.now()-c.t<30*DAY)){ARTMEM.set(key,c.u);return c.u}
-  let u='';const a=el.dataset.a||'',b=el.dataset.b||'';
+  let u='';
   try{
     if(key.startsWith('a:'))u=await findArtistImage(a);
     else if(key.startsWith('al:'))u=CAA.get(albumKey(a,b))||await findAlbumImage(a,b);
@@ -81,7 +84,7 @@ function hydrateArt(root=document){for(const el of root.querySelectorAll('.art[d
 // placeholder tile: coloured initial, replaced by the image when one is found
 function hue(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h}
 function artTile(kind,artist,second,size='',round=false){
-  const ak=normA(artist),key=kind==='a'?'a:'+ak:kind==='al'?'al:'+ak+'|'+strip(second):'t:'+ak+'|'+normT(second);
+  const ak=normA(artist),key=artKey(kind,artist,second);
   const label=(kind==='a'?artist:second||artist).replace(/^the\s+/i,'').trim().charAt(0).toUpperCase()||'♪';
   return `<span class="art ${size} ${round?'round':''}" data-art="${esc(key)}" data-a="${esc(artist)}" data-b="${esc(second||'')}" style="--h:${hue(ak+(second||''))}" aria-hidden="true"><i>${esc(label)}</i></span>`;
 }

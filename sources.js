@@ -1,9 +1,9 @@
 'use strict';
-/* Outside data: ListenBrainz (free), ListenBrainz Labs, MusicBrainz (free), Last.fm (optional, needs a Pro key since Dec 2026).
+/* Outside data: ListenBrainz (free), ListenBrainz Labs, MusicBrainz (free), 
    Every call is throttled per service and cached in IndexedDB. */
 
 function makeGate(ms){let p=Promise.resolve(),last=0;return ()=>(p=p.then(()=>sleep(Math.max(0,last+ms-Date.now()))).then(()=>{last=Date.now()}))}
-const GATE={lfm:makeGate(220),lb:makeGate(200),labs:makeGate(250),mb:makeGate(1100)};
+const GATE={lb:makeGate(200),labs:makeGate(250),mb:makeGate(1100)};
 class HttpError extends Error{constructor(status,msg,body){super(msg);this.status=status;this.body=body}}
 
 async function getJSON(url,{gate,headers={},method='GET',body=null,cacheFor=0,tries=3}={}){
@@ -25,23 +25,6 @@ async function getJSON(url,{gate,headers={},method='GET',body=null,cacheFor=0,tr
 }
 const WEEK=7*DAY, MONTH=30*DAY;
 
-/* ---------- Last.fm (optional) ---------- */
-const hasLfm=()=>!!prefs.lfmKey;
-async function lfm(params,{cache=true}={}){
-  if(!prefs.lfmKey)throw new Error('No Last.fm API key.');
-  const qs=new URLSearchParams({...params,format:'json'});if(/^artist\./.test(params.method))qs.set('autocorrect','1');
-  qs.set('api_key',prefs.lfmKey);
-  try{
-    const j=await getJSON('https://ws.audioscrobbler.com/2.0/?'+qs,{gate:GATE.lfm,cacheFor:cache?2*WEEK:0});
-    if(j?.error===6)return null;
-    if(j?.error)throw new HttpError(400,'Last.fm: '+j.message,j);
-    return j;
-  }catch(e){
-    if(e.body?.error===6)return null;
-    if([10,26,4,9].includes(e.body?.error)||e.status===403)throw new Error('Last.fm rejected the key. Since 1 Dec 2026 keys only work on Last.fm Pro accounts.');
-    throw e;
-  }
-}
 
 /* ---------- ListenBrainz ---------- */
 const LB='https://api.listenbrainz.org/1';
@@ -160,25 +143,15 @@ async function resolveArtist(k,name){
   MBINFO.set(k,info);return info;
 }
 
-/* ---------- history fixers / Last.fm scrobble import ---------- */
+/* ---------- history fixers ---------- */
 async function fixUnknownArtists(onProgress){
   const miss=new Map();for(const p of RAW.A)if(!p.a){const k=fixKey(p.k,p.b);if(prefs.fixes[k])continue;const o=miss.get(k)||{k:p.k,b:p.b,n:0};o.n++;miss.set(k,o)}
   const list=[...miss.entries()].sort((a,b)=>b[1].n-a[1].n).slice(0,200);let done=0,got=0;
   for(const [key,o] of list){
     let a='';try{a=await mbRecordingArtist(o.k,o.b)}catch(e){}
-    if(!a&&hasLfm()){try{const j=await lfm({method:'track.search',track:o.k,limit:'5'});const r=[].concat(j?.results?.trackmatches?.track||[]);a=(r.find(x=>normT(x.name)===normT(o.k))||r[0])?.artist||''}catch(e){}}
     if(a){prefs.fixes[key]=a;got++}done++;onProgress&&onProgress(done,list.length);
     if(done%20===0)await savePrefs();
   }
   await savePrefs();return {got,total:list.length};
 }
-async function importLastfmScrobbles(onPage){
-  const user=prefs.lfmUser.trim();if(!user)throw new Error('Add your Last.fm username first.');
-  const out=[];let page=1,pages=1;
-  do{const j=await lfm({method:'user.getrecenttracks',user,limit:'200',page:String(page)},{cache:false});
-    const r=j?.recenttracks;pages=Math.min(+(r?.['@attr']?.totalPages||1),1000);
-    for(const x of [].concat(r?.track||[])){if(x['@attr']?.nowplaying||!x.date)continue;
-      out.push({t:+x.date.uts*1000,a:x.artist?.['#text']||x.artist?.name||'',k:x.name,b:x.album?.['#text']||'',ms:null,sk:0})}
-    onPage&&onPage(page,pages);page++}while(page<=pages);
-  RAW.L=out;await kset('raw:L',RAW.L);return out.length;
-}
+

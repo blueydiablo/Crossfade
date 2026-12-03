@@ -80,7 +80,7 @@ async function cloudSync(){
           if(added){await Promise.all([...SRCS.map(s=>kset('raw:'+s,RAW[s])),savePrefs(),saveMb()]);if(META.demo){META.demo=false}rebuild()}}
       }
       if(fingerprint()!==META.cloudFp||!remote||META.forcePush){
-        const {lfmKey,lbToken,...safePrefs}=prefs;
+        const {lfmKey,lfmUser,lbToken,...safePrefs}=prefs;
         const body=await gz(JSON.stringify({app:'crossfade',v:2,at:Date.now(),prefs:safePrefs,mbmap:Object.fromEntries(MBMAP),RAW}));
         const {error}=await SB.storage.from('history').upload(path,body,{upsert:true,contentType:'application/gzip'});if(error)throw error;
       }

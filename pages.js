@@ -10,7 +10,7 @@ function viewArtist(k){
   if(!o){main.innerHTML=`<section class="band"><div class="wrap"><h1>${esc(aName(k))}</h1><p class="lede">Not in your history yet.</p><p><a class="btn" href="${appleUrl(aName(k))}" target="_blank" rel="noopener">Open in ${esc(playerName())} ↗</a></p></div></section>`;return}
   const name=aName(k),a=agg({ak:k}),songs=topN(a.T,'n',15),albums=topN(a.B,'ms',12);
   const rank=[...IDX.art.entries()].filter(([x])=>x!=='?').sort((x,y)=>y[1].ms-x[1].ms).findIndex(([x])=>x===k)+1;
-  const yr=new Map();for(const p of P)if(p.ak===k){const y=new Date(p.t).getFullYear();let v=yr.get(y);if(!v)yr.set(y,v={S:0,A:0,X:0,B:0,L:0,t:0});v[p.s]+=msOf(p);v.t+=msOf(p)}
+  const yr=new Map();for(const p of P)if(p.ak===k){const y=new Date(p.t).getFullYear();let v=yr.get(y);if(!v)yr.set(y,v={S:0,A:0,X:0,B:0,t:0});v[p.s]+=msOf(p);v.t+=msOf(p)}
   const peak=[...yr].sort((x,y)=>y[1].t-x[1].t)[0],ym=Math.max(1,...[...yr.values()].map(v=>v.t));
   const years=[];for(let y=new Date(o.first).getFullYear();y<=IDX.years.at(-1);y++)years.push(y);
   const info=MBINFO.get(k),meta=[info?.type,info?.country,info?.begin&&'since '+info.begin,GENRE.get(k)].filter(Boolean).join(' · ');

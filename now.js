@@ -8,11 +8,10 @@ const fmtDur=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String
 function liveSourcesCard(){
   const seen=new Map();for(let i=P.length-1;i>=0&&P[i].t>Date.now()-14*DAY;i--){const v=P[i].v||(P[i].s==='A'?'Apple Music':P[i].s==='S'?'Spotify':'');if(v&&!seen.has(v))seen.set(v,P[i].t)}
   const row=(name,ok,how)=>`<li class="src-row ${ok?'ok':''}"><span class="dot"></span><div><b>${esc(name)}</b><small>${ok?`Live · last play ${esc(ago(ok))}`:how}</small></div></li>`;
-  const sp=HUB.spotify,apple=seen.get('Last.fm')||seen.get('Apple Music')||(RAW.B.length?RAW.B.at(-1).t:0);
-  return `<div class="card"><h2>Live sources</h2><p class="sub">Plays flow straight into Crossfade and appear within seconds.</p><ul class="src-list">
-    ${row('Spotify',sp?(seen.get('Spotify')||Date.parse(sp.updated_at)):0,USER?'Connect Spotify directly.':'Sign in, then connect Spotify directly.')}
-    ${row('SoundCloud & web players',seen.get('SoundCloud')||seen.get('YouTube')||seen.get('Bandcamp'),'Add your private Crossfade link to Web Scrobbler.')}
-    ${row('Apple Music',apple,'Goes Apple Music → Last.fm → ListenBrainz → Crossfade. Takes a few minutes to set up.')}
+  const sp=HUB.spotify,apple=RAW.B.length?RAW.B.at(-1).t:0;
+  return `<div class="card"><h2>Live sources</h2><p class="sub">Plays stream into Crossfade by themselves once connected.</p><ul class="src-list">
+    ${row('Spotify',sp?(seen.get('Spotify')||Date.parse(sp.updated_at)):0,USER?'Not connected yet.':'Sign in, then connect.')}
+    ${row('Apple Music',apple,'Via ListenBrainz, which is used only for Apple Music.')}
   </ul><p class="chips" style="margin-top:14px"><a class="btn on" href="#connect">Manage connections</a></p>${LIVE.err?`<p class="err">${esc(LIVE.err)}</p>`:''}</div>`;
 }
 

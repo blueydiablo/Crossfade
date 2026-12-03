@@ -29,8 +29,9 @@ addEventListener('hashchange',()=>{render();if(location.hash!==lastView)scrollTo
 
 (async()=>{
   const [s,a,b,l,p,m,mb,caa,x]=await Promise.all([kget('raw:S'),kget('raw:A'),kget('raw:B'),kget('raw:L'),kget('prefs'),kget('meta'),kget('mbmap'),kget('caamap'),kget('raw:X')]);
-  RAW={S:s||[],A:a||[],X:x||[],B:b||[],L:l||[]};
-  if(p){prefs={...DEFAULT_PREFS,...p};if(p.key&&!p.lfmKey)prefs.lfmKey=p.key;if(p.user&&!p.lfmUser)prefs.lfmUser=p.user}
+  RAW={S:s||[],A:a||[],X:x||[],B:b||[]};
+  if(p){prefs={...DEFAULT_PREFS,...p};for(const k of ['lfmKey','lfmUser','key','user','scLinked'])delete prefs[k]}
+  if(l)kset('raw:L',null); // Last.fm is no longer a source
   if(m)META=m;if(mb)for(const [k,v] of Object.entries(mb))MBMAP.set(k,v);if(caa)for(const [k,v] of Object.entries(caa))CAA.set(k,v);
   applyTheme(currentTheme());
   const purged=await purgeDemo();if(purged)console.info('Removed '+purged+' leftover demo plays');
