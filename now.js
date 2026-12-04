@@ -49,13 +49,13 @@ function viewNow(){
     </div>
   </div></section>`;
   hydrateArt(main);paintLiveTicks();
-  if(USER&&PROFILE)(async()=>{try{if(!FR)await loadFriends();await pollFriendsNow();paintFriendsNow()}catch(e){const b=$('#frNow');if(b)b.innerHTML='<p class="note">Couldn\'t load friends.</p>'}})();
+  if(USER&&PROFILE)(async()=>{try{if(!FR)await loadFriends();await Promise.allSettled([pollFriendsNow(),loadFriendsLast()]);paintFriendsNow()}catch(e){const b=$('#frNow');if(b)b.innerHTML='<p class="note">Couldn\'t load friends.</p>'}})();
 }
 function paintFriendsNow(){
   const box=$('#frNow');if(!box||!FR)return;
-  const list=FR.friends.map(f=>({f,l:{now:friendNow(f.id)}})).sort((a,b)=>(b.l?.now?1:0)-(a.l?.now?1:0));
+  const list=FR.friends.map(f=>({f,l:{now:friendNow(f.id),last:friendLast(f.id)}})).sort((a,b)=>(b.l.now?1:0)-(a.l.now?1:0)||(b.l.last?.t||0)-(a.l.last?.t||0));
   if(!list.length){box.innerHTML='<p class="note">Add friends on the Friends tab to see what they\'re playing.</p>';return}
   box.innerHTML=`<ol class="rows">${list.map(({f,l})=>{const nm=f.profile.display_name||f.profile.username,n=l?.now;
-    return `<li class="row art-row"><span class="rk"></span>${n?(n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')):avatarOf(f.profile,f.summary,'sm')}<div class="nm"><b><a class="lnk" href="#f/${encodeURIComponent(f.profile.username)}">${esc(nm)}</a></b><small>${n?`${esc(n.k)} · ${artistLinkAny(n.a)}`:(r=>r?.updated_at?`Not playing · last heard ${esc(ago(Date.parse(r.updated_at)))}`:'Not playing right now')(LIVE.friends.get(f.id)?.row)}</small></div><span class="v">${n?'<span class="eq"><i></i><i></i><i></i></span>':''}</span></li>`}).join('')}</ol>`;
+    return `<li class="row art-row"><span class="rk"></span>${n?(n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')):avatarOf(f.profile,f.summary,'sm')}<div class="nm"><b><a class="lnk" href="#f/${encodeURIComponent(f.profile.username)}">${esc(nm)}</a></b>${n?`<small>${esc(n.k)} · ${artistLinkAny(n.a)}</small>`:(x=>x?.k?`<small class="fl-song">${esc(x.k)} · ${artistLinkAny(x.a)}</small><small class="fl-when">Last played ${esc(ago(x.t))}</small>`:'<small>Nothing played yet</small>')(l.last)}</div><span class="v">${n?'<span class="eq"><i></i><i></i><i></i></span>':l.last?.k?(/spotify/i.test(l.last.v)?'<span class="src-tag" style="--c:var(--sp)">SP</span>':/apple/i.test(l.last.v)?'<span class="src-tag" style="--c:var(--am)">AM</span>':'')+bmBtn(l.last.a,l.last.k,l.last.b,l.last.v,nm+'\'s plays'):''}</span></li>`}).join('')}</ol>`;
   hydrateArt(box);
 }

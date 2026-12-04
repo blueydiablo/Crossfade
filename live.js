@@ -118,7 +118,7 @@ function paintMini(){
 /* ---------- friends listening now ---------- */
 async function pollFriendsNow(){
   if(!FR?.friends?.length)return;
-  await loadFriendsNow().catch(()=>{}); // Crossfade's server knows both Spotify and Apple Music
+  await Promise.allSettled([loadFriendsNow(),loadFriendsLast()]); // Crossfade's server knows both Spotify and Apple Music
   // ListenBrainz only as a backup, for friends the server has nothing fresh for
   await Promise.all(FR.friends.filter(f=>f.summary?.lb&&!rowNow(LIVE.friends.get(f.id)?.row)).map(async f=>{
     try{const j=await getJSON(`${LB}/user/${encodeURIComponent(f.summary.lb)}/playing-now`,{gate:GATE.lb});

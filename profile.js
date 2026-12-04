@@ -162,11 +162,12 @@ function topsBlock(s,first){
     if(PV.kind==='A'){const k=normA(x[0]),mine=IDX.art.get(k);return `<li class="row art-row"><span class="rk">${i+1}</span>${artTile('a',x[0],'','sm',true)}<div class="nm"><b>${mine?aLink(k,x[0]):artistLinkAny(x[0])}</b><small>${fmtN(x[1])} min${x[2]?` · ${fmtN(x[2])} plays`:''}</small></div></li>`}
     if(PV.kind==='T')return `<li class="row art-row"><span class="rk">${i+1}</span>${songArt(x[1],x[0],x[3]||'')}<div class="nm"><b>${extLink(appleUrl(x[1]+' '+x[0]),x[0])}</b><small>${artistLinkAny(x[1])}${x[2]?` · ${fmtN(x[2])} plays`:''}</small></div><span class="v">${bmBtn(x[1],x[0],x[3]||'','',PV.from||'Profile')}</span></li>`;
     return `<li class="row art-row"><span class="rk">${i+1}</span>${albumArt(x[1],x[0],'sm')}<div class="nm"><b>${extLink(appleUrl(x[1]+' '+x[0]),x[0])}</b><small>${artistLinkAny(x[1])} · ${fmtN(x[2])} min</small></div></li>`};
+  const live=first&&s?.live?`<p class="live-note"><span class="ldot"></span>Live · ${s.live.plays?`includes ${fmtN(s.live.plays)} play${s.live.plays===1?'':'s'} since ${esc(first)} last opened Crossfade`:'up to date'}</p>`:'';
   return `<div class="card tops"><div class="tops-h"><h2>Top ${PV.kind==='A'?'artists':PV.kind==='T'?'songs':'albums'}</h2>
       <div class="chips">${[['A','Artists'],['T','Songs'],['B','Albums']].map(([k,l])=>`<button class="sm ${PV.kind===k?'on':''}" data-pk="${k}">${l}</button>`).join('')}</div></div>
     <div class="chips scroll" role="group" aria-label="Period">${pers.map(([k,l])=>`<button class="sm ${PV.per===k?'on':''}" data-pp="${k}">${l}</button>`).join('')}${years.map(y=>`<button class="sm ${PV.per===y?'on':''}" data-pp="${y}">${y}</button>`).join('')}</div>
-    <ol class="rows">${list.map(row).join('')||`<li class="note">${PV.kind==='B'&&!hasP?'Albums show once their stats update.':'Nothing in this period.'}</li>`}</ol>
-    ${!hasP&&first?`<p class="note">${esc(first)}'s stats are from an older version of Crossfade. More periods appear once they open the app.</p>`:''}</div>`;
+    ${live}<ol class="rows">${list.map(row).join('')||`<li class="note">${PV.kind==='B'&&!hasP?'Albums show once their stats update.':'Nothing in this period.'}</li>`}</ol>
+    ${!hasP&&first?`<p class="note">Catching up on ${esc(first)}'s latest plays…</p>`:''}</div>`;
 }
 // Hide the saved copy of the song that's playing right now (the server saves a play once it passes
 // the "counts as a play" time, while it's still playing), and any back-to-back double-save of one play.
@@ -204,6 +205,7 @@ async function viewProfile(username){
     if(!f){main.innerHTML=`<section class="band"><div class="wrap"><h1>@${esc(username)}</h1><p class="lede">You're not friends yet, or they removed you.</p><p><a class="btn" href="#friends">Back to friends</a></p></div></section>`;return}}
   const prof=isMe?PROFILE:f.profile,name=prof.display_name||prof.username,first=name.split(' ')[0];
   PV.from=isMe?'Your top songs':first+'\'s top songs';
+  if(!isMe)refreshFriendLive(f).catch(()=>{});
   const s=isMe?(P.length?myExtendedSummary():null):f.summary;
   const me=P.length?myExtendedSummary():null;
   const t=THEMES[s?.vibe?.theme]||null,platH=s?.plat?(s.plat.S+s.plat.A):0;
