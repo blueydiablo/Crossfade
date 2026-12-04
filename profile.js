@@ -160,19 +160,35 @@ function topsBlock(s,first){
   const list=(src?.[PV.kind]||[]).slice(0,15);
   const row=(x,i)=>{
     if(PV.kind==='A'){const k=normA(x[0]),mine=IDX.art.get(k);return `<li class="row art-row"><span class="rk">${i+1}</span>${artTile('a',x[0],'','sm',true)}<div class="nm"><b>${mine?aLink(k,x[0]):artistLinkAny(x[0])}</b><small>${fmtN(x[1])} min${x[2]?` · ${fmtN(x[2])} plays`:''}</small></div></li>`}
-    if(PV.kind==='T')return `<li class="row art-row"><span class="rk">${i+1}</span>${songArt(x[1],x[0],x[3]||'')}<div class="nm"><b>${extLink(appleUrl(x[1]+' '+x[0]),x[0])}</b><small>${esc(x[1])}${x[2]?` · ${fmtN(x[2])} plays`:''}</small></div><span class="v">${bmBtn(x[1],x[0],x[3]||'','',PV.from||'Profile')}</span></li>`;
-    return `<li class="row art-row"><span class="rk">${i+1}</span>${albumArt(x[1],x[0],'sm')}<div class="nm"><b>${extLink(appleUrl(x[1]+' '+x[0]),x[0])}</b><small>${esc(x[1])} · ${fmtN(x[2])} min</small></div></li>`};
+    if(PV.kind==='T')return `<li class="row art-row"><span class="rk">${i+1}</span>${songArt(x[1],x[0],x[3]||'')}<div class="nm"><b>${extLink(appleUrl(x[1]+' '+x[0]),x[0])}</b><small>${artistLinkAny(x[1])}${x[2]?` · ${fmtN(x[2])} plays`:''}</small></div><span class="v">${bmBtn(x[1],x[0],x[3]||'','',PV.from||'Profile')}</span></li>`;
+    return `<li class="row art-row"><span class="rk">${i+1}</span>${albumArt(x[1],x[0],'sm')}<div class="nm"><b>${extLink(appleUrl(x[1]+' '+x[0]),x[0])}</b><small>${artistLinkAny(x[1])} · ${fmtN(x[2])} min</small></div></li>`};
   return `<div class="card tops"><div class="tops-h"><h2>Top ${PV.kind==='A'?'artists':PV.kind==='T'?'songs':'albums'}</h2>
       <div class="chips">${[['A','Artists'],['T','Songs'],['B','Albums']].map(([k,l])=>`<button class="sm ${PV.kind===k?'on':''}" data-pk="${k}">${l}</button>`).join('')}</div></div>
     <div class="chips scroll" role="group" aria-label="Period">${pers.map(([k,l])=>`<button class="sm ${PV.per===k?'on':''}" data-pp="${k}">${l}</button>`).join('')}${years.map(y=>`<button class="sm ${PV.per===y?'on':''}" data-pp="${y}">${y}</button>`).join('')}</div>
     <ol class="rows">${list.map(row).join('')||`<li class="note">${PV.kind==='B'&&!hasP?'Albums show once their stats update.':'Nothing in this period.'}</li>`}</ol>
     ${!hasP&&first?`<p class="note">${esc(first)}'s stats are from an older version of Crossfade. More periods appear once they open the app.</p>`:''}</div>`;
 }
+// Hide the saved copy of the song that's playing right now (the server saves a play once it passes
+// the "counts as a play" time, while it's still playing), and any back-to-back double-save of one play.
+function dedupeRecent(items,live){
+  if(!Array.isArray(items))return items;
+  const same=(p,q)=>normT(p.k)===normT(q.k)&&normA(p.a)===normA(q.a);
+  let cut=-Infinity;
+  if(live?.k){const st=live.started||Date.now();cut=Math.min(st,Date.now()-(live.dur||10*60000))-3*60000}
+  const out=[];
+  for(const p of items){
+    if(live?.k&&p.t>=cut&&same(p,live))continue;
+    const prev=out.at(-1);if(prev&&same(p,prev)&&Math.abs(prev.t-p.t)<90000)continue;
+    out.push(p);
+  }
+  return out;
+}
 function recentBlock(items,live,first,isMe,allowed){
+  items=dedupeRecent(items,live);
   const tag=v=>/spotify/i.test(v||'')?'<span class="src-tag" style="--c:var(--sp)">SP</span>':/apple/i.test(v||'')?'<span class="src-tag" style="--c:var(--am)">AM</span>':'';
   return `<div class="card tracklist"><h2>${isMe?'Your recent plays':`${esc(first)}'s recent plays`} <small>LAST ${items?.length||0}</small></h2>
-    ${live?`<div class="row art-row live-row timed"><span class="rk"><span class="eq"><i></i><i></i><i></i></span></span>${live.b?albumArt(live.a,live.b,'sm'):artTile('t',live.a,live.k,'sm')}<div class="nm"><b>${esc(live.k)}</b><small>${esc(live.a)} · playing now</small></div><span class="v">${tag(live.via)}${bmBtn(live.a,live.k,live.b,live.via,isMe?'Now playing':first+'\'s plays')}</span></div>`:''}
-    ${allowed===false?`<p class="note">${esc(first)} keeps their recent plays private.</p>`:items==null?'<p class="note">Loading…</p>':items.length?`<ol class="rows">${items.map(p=>`<li class="row art-row timed"><span class="rk">${esc(clockTime(p.t))}</span>${songArt(p.a,p.k,p.b)}<div class="nm"><b>${extLink(openUrlFor({via:p.v},p.a+' '+p.k),p.k)}</b><small>${esc(p.a)} · ${esc(ago(p.t))}</small></div><span class="v">${tag(p.v)}${bmBtn(p.a,p.k,p.b,p.v,isMe?'Recent plays':first+'\'s plays')}</span></li>`).join('')}</ol>`:`<p class="note">No live plays yet. They appear here as ${isMe?'you':esc(first)} listen${isMe?'':'s'} on Spotify or Apple Music.</p>`}</div>`;
+    ${live?`<div class="row art-row live-row timed"><span class="rk"><span class="eq"><i></i><i></i><i></i></span></span>${live.b?albumArt(live.a,live.b,'sm'):artTile('t',live.a,live.k,'sm')}<div class="nm"><b>${extLink(openUrlFor({via:live.via},live.a+' '+live.k),live.k)}</b><small>${artistLinkAny(live.a)} · playing now</small></div><span class="v">${tag(live.via)}${bmBtn(live.a,live.k,live.b,live.via,isMe?'Now playing':first+'\'s plays')}</span></div>`:''}
+    ${allowed===false?`<p class="note">${esc(first)} keeps their recent plays private.</p>`:items==null?'<p class="note">Loading…</p>':items.length?`<ol class="rows">${items.map(p=>`<li class="row art-row timed"><span class="rk">${esc(clockTime(p.t))}</span>${songArt(p.a,p.k,p.b)}<div class="nm"><b>${extLink(openUrlFor({via:p.v},p.a+' '+p.k),p.k)}</b><small>${artistLinkAny(p.a)} · ${esc(ago(p.t))}</small></div><span class="v">${tag(p.v)}${bmBtn(p.a,p.k,p.b,p.v,isMe?'Recent plays':first+'\'s plays')}</span></li>`).join('')}</ol>`:`<p class="note">No live plays yet. They appear here as ${isMe?'you':esc(first)} listen${isMe?'':'s'} on Spotify or Apple Music.</p>`}</div>`;
 }
 const clockTime=t=>{const d=new Date(t),today=startOfDay();return t>=today?d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function compatBlock(c,first){
@@ -219,7 +235,7 @@ async function viewProfile(username){
     ${s?topsBlock(s,isMe?null:first):`<div class="card"><h2>Top artists</h2><p class="note">${isMe?'Import or connect some listening first.':esc(name)+" hasn't shared stats yet."}</p></div>`}
     ${old?`<div class="card"><h2>You both love</h2><ol class="rows">${old.shared.slice(0,10).map((x,i)=>artRow(x,i)).join('')||'<li class="note">No shared favourites yet. Opposites attract.</li>'}</ol></div>
     <div class="card"><h2>From ${esc(first)}'s world</h2><p class="sub">Their favourites you've barely or never played. Save one and Discover will explore from it.</p><ol class="rows">${old.fromThem.slice(0,12).map((x,i)=>artRow(x,i,`<button class="sm" data-like="${esc(x.n)}">${prefs.likes.includes(x.n)?'Saved':'Save to Discover'}</button>`)).join('')||'<li class="note">You already know all their favourites.</li>'}</ol></div>
-    <div class="card"><h2>Blend</h2><p class="sub">Songs you both play, plus each of your current favourites.</p><ol class="rows">${old.blend.slice(0,24).map((x,i)=>`<li class="row art-row"><span class="rk">${i+1}</span>${songArt(x.a,x.t,x.b)}<div class="nm"><b>${extLink(appleUrl(x.a+' '+x.t),x.t)}</b><small>${esc(x.a)}</small></div><span class="v"><span class="pill">${x.both?'both':x.who==='them'?esc(first):'you'}</span>${bmBtn(x.a,x.t,x.b,'','Blend with '+first)}</span></li>`).join('')}</ol>
+    <div class="card"><h2>Blend</h2><p class="sub">Songs you both play, plus each of your current favourites.</p><ol class="rows">${old.blend.slice(0,24).map((x,i)=>`<li class="row art-row"><span class="rk">${i+1}</span>${songArt(x.a,x.t,x.b)}<div class="nm"><b>${extLink(appleUrl(x.a+' '+x.t),x.t)}</b><small>${artistLinkAny(x.a)}</small></div><span class="v"><span class="pill">${x.both?'both':x.who==='them'?esc(first):'you'}</span>${bmBtn(x.a,x.t,x.b,'','Blend with '+first)}</span></li>`).join('')}</ol>
       <p class="chips"><button class="sm" id="copyBlend">Copy song list</button></p></div>
     <div class="card"><h2>From your world, for ${esc(first)}</h2><p class="sub">Your favourites that aren't in their top artists. Send them a few.</p><ol class="rows">${old.fromMe.slice(0,10).map((x,i)=>artRow(x,i)).join('')}</ol></div>`:''}
   </div>${isMe?'':`<div class="wrap"><p style="margin-top:20px"><button class="sm" id="unfriend">Remove friend</button></p></div>`}</section>`;

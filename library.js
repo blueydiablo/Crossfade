@@ -91,7 +91,7 @@ function viewSaved(){
     :tableMissing?'<p class="note bm-note">Saved on this device for now. They\'ll sync to your account once the bookmarks database step is done.</p>':'';
   const row=b=>{const q2=b.artist+' '+b.track,known=IDX?.art.get(normA(b.artist));
     return `<li class="bm-row${b.added?' done':''}">${songArt(b.artist,b.track,b.album)}
-      <div class="nm"><b>${esc(b.track)}</b><small>${known?aLink(normA(b.artist),b.artist):esc(b.artist)}${b.album?` · ${esc(b.album)}`:''}</small>
+      <div class="nm"><b>${esc(b.track)}</b><small>${artistLinkAny(b.artist)}${b.album?` · ${esc(b.album)}`:''}</small>
         <small class="bm-from">${b.via?`<span class="src-tag" style="--c:${b.via==='Spotify'?'var(--sp)':'var(--am)'}">${b.via==='Spotify'?'SP':'AM'}</span> `:''}${b.saved_from?esc(b.saved_from)+' · ':''}${esc(fmtDay(Date.parse(b.created_at)||Date.now()))}</small></div>
       <div class="bm-acts">
         <a class="btn sm sp" href="${esc(PLAYERS.spotify[1](q2))}" target="_blank" rel="noopener">Spotify ↗</a>

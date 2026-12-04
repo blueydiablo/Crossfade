@@ -6,7 +6,7 @@
 
 const AX={k:null,d:null,cat:null,disc:'album',csort:'pop',cfilter:'all',cq:'',climit:80,hits:10,open:null};
 const artistHrefName=name=>'#a/'+encodeURIComponent(normA(name))+'/'+encodeURIComponent(name);
-const artistLinkAny=(name,text)=>{const k=normA(name);return `<a class="lnk" href="${IDX?.art.has(k)?artistHref(k):artistHrefName(name)}">${esc(text??name)}</a>`};
+const artistLinkAny=(name,text)=>{if(!name||/^unknown artist$/i.test(name))return esc(text??name??'');const k=normA(name);if(k==='?')return esc(text??name);return `<a class="lnk" href="${IDX?.art.has(k)?artistHref(k):artistHrefName(name)}">${esc(text??name)}</a>`};
 
 /* ---------- cached lookups ---------- */
 async function cachedVal(key,ttl,fn){

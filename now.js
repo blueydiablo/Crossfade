@@ -31,7 +31,7 @@ function viewNow(){
     <div class="np-meta" style="--plat:${t?({spotify:'var(--sp)',apple:'var(--am)'})[platOf(t)]||'var(--acc)':'var(--acc)'}">
       <p class="np-status">${n?`<span class="eq"><i></i><i></i><i></i></span>Now playing · ${esc(openNameFor(n))}`:t?`Last played ${esc(ago(t.ended))}${t.via?` · ${esc(t.via)}`:''}`:'Nothing playing yet'}</p>
       <h1 class="np-title">${t?esc(t.k):(USER||prefs.lbUser)?'Press play anywhere':'Connect a live source'}</h1>
-      <p class="np-artist">${t?(known?aLink(ak,t.a):esc(t.a))+(t.b?` <span>· ${esc(t.b)}</span>`:''):(USER||prefs.lbUser)?'Crossfade is listening. Start a song on any connected service.':'Connect a service to stream your plays in live.'}</p>
+      <p class="np-artist">${t?artistLinkAny(t.a)+(t.b?` <span>· ${esc(t.b)}</span>`:''):(USER||prefs.lbUser)?'Crossfade is listening. Start a song on any connected service.':'Connect a service to stream your plays in live.'}</p>
       ${n?.dur?`<div class="np-bar"><i id="nowProg"></i></div><p class="np-time"><span id="nowElapsed">0:00</span><span>${fmtDur(n.dur)}</span></p>`:''}
       ${t?`<p class="chips"><a class="btn on" href="${openUrlFor(t,t.a+' '+t.k)}" target="_blank" rel="noopener">Open in ${esc(openNameFor(t))} ↗</a>${bmBtn(t.a,t.k,t.b,openNameFor(t),n?'Now playing':'Recent plays').replace('class="bm','class="bm big')}${known?`<a class="btn" href="${artistHref(ak)}">${esc(t.a)}</a>`:''}</p>`:''}
     </div>
@@ -56,6 +56,6 @@ function paintFriendsNow(){
   const list=FR.friends.map(f=>({f,l:{now:friendNow(f.id)}})).sort((a,b)=>(b.l?.now?1:0)-(a.l?.now?1:0));
   if(!list.length){box.innerHTML='<p class="note">Add friends on the Friends tab to see what they\'re playing.</p>';return}
   box.innerHTML=`<ol class="rows">${list.map(({f,l})=>{const nm=f.profile.display_name||f.profile.username,n=l?.now;
-    return `<li class="row art-row"><span class="rk"></span>${n?(n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')):avatarOf(f.profile,f.summary,'sm')}<div class="nm"><b><a class="lnk" href="#f/${encodeURIComponent(f.profile.username)}">${esc(nm)}</a></b><small>${n?`${esc(n.k)} · ${esc(n.a)}`:(r=>r?.updated_at?`Not playing · last heard ${esc(ago(Date.parse(r.updated_at)))}`:'Not playing right now')(LIVE.friends.get(f.id)?.row)}</small></div><span class="v">${n?'<span class="eq"><i></i><i></i><i></i></span>':''}</span></li>`}).join('')}</ol>`;
+    return `<li class="row art-row"><span class="rk"></span>${n?(n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')):avatarOf(f.profile,f.summary,'sm')}<div class="nm"><b><a class="lnk" href="#f/${encodeURIComponent(f.profile.username)}">${esc(nm)}</a></b><small>${n?`${esc(n.k)} · ${artistLinkAny(n.a)}`:(r=>r?.updated_at?`Not playing · last heard ${esc(ago(Date.parse(r.updated_at)))}`:'Not playing right now')(LIVE.friends.get(f.id)?.row)}</small></div><span class="v">${n?'<span class="eq"><i></i><i></i><i></i></span>':''}</span></li>`}).join('')}</ol>`;
   hydrateArt(box);
 }

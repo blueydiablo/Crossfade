@@ -692,3 +692,6 @@ html.modal-open{overflow:hidden}
 
 .ax-start[hidden]{display:none}
 .alb-head{align-items:center}
+/* artist names in song lists open the artist page */
+.nm small a.lnk,.np-artist a.lnk,.bm-row small a.lnk{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px;text-decoration-thickness:1px}
+.nm small a.lnk:hover,.np-artist a.lnk:hover{text-decoration-color:currentColor}
