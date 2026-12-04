@@ -27,7 +27,7 @@ async function livePoll(){
     if(prefs.lbUser&&(changed||Date.now()-LIVE.lastSync>60000)){
       LIVE.lastSync=Date.now();
       const r=await syncListenBrainz();
-      if(r.added){rebuild();if(!['now','overview'].includes(curView()))paintMini();else render()}
+      if(r.added){rebuild();if(!['now','overview'].includes(curView())){paintMini();histMaybeRefresh()}else render()}
     }
     if(USER&&FR&&curView()==='now'&&LIVE.tick%2===0){await pollFriendsNow().catch(()=>{});paintFriendsNow()}
     LIVE.err='';

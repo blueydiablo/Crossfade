@@ -12,7 +12,7 @@ async function initAccount(){
   const {data}=await SB.auth.getSession();USER=data?.session?.user||null;
   if(/access_token=|error_description=/.test(location.hash))history.replaceState(null,'','#friends');
   SB.auth.onAuthStateChange((ev,session)=>{const was=USER?.id;USER=session?.user||null;
-    if(USER&&USER.id!==was){loadProfile().then(()=>{cloudSync();startHub();startLive();render()})}else if(!USER&&was){PROFILE=null;stopRealtime();render()}});
+    if(USER&&USER.id!==was){loadProfile().then(()=>{cloudSync();startHub();startLive();render();loadBookmarks(true).catch(()=>{})})}else if(!USER&&was){PROFILE=null;stopRealtime();render()}});
   if(USER){await loadProfile();setTimeout(()=>cloudSync(),800);await finishSpotify();startHub();startLive()}
   else await finishSpotify();
 }

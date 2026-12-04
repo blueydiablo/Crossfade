@@ -33,7 +33,7 @@ function viewNow(){
       <h1 class="np-title">${t?esc(t.k):(USER||prefs.lbUser)?'Press play anywhere':'Connect a live source'}</h1>
       <p class="np-artist">${t?(known?aLink(ak,t.a):esc(t.a))+(t.b?` <span>· ${esc(t.b)}</span>`:''):(USER||prefs.lbUser)?'Crossfade is listening. Start a song on any connected service.':'Connect a service to stream your plays in live.'}</p>
       ${n?.dur?`<div class="np-bar"><i id="nowProg"></i></div><p class="np-time"><span id="nowElapsed">0:00</span><span>${fmtDur(n.dur)}</span></p>`:''}
-      ${t?`<p class="chips"><a class="btn on" href="${openUrlFor(t,t.a+' '+t.k)}" target="_blank" rel="noopener">Open in ${esc(openNameFor(t))} ↗</a>${known?`<a class="btn" href="${artistHref(ak)}">${esc(t.a)}</a>`:''}</p>`:''}
+      ${t?`<p class="chips"><a class="btn on" href="${openUrlFor(t,t.a+' '+t.k)}" target="_blank" rel="noopener">Open in ${esc(openNameFor(t))} ↗</a>${bmBtn(t.a,t.k,t.b,openNameFor(t),n?'Now playing':'Recent plays').replace('class="bm','class="bm big')}${known?`<a class="btn" href="${artistHref(ak)}">${esc(t.a)}</a>`:''}</p>`:''}
     </div>
     <div class="np-tiles">
       <div class="tile"><small>Today</small><strong><span id="liveMins">${fmtN(s.mins)}</span><em> min</em></strong><span class="note">${fmtN(s.plays)} plays${s.yMins?` · yesterday ${fmtN(s.yMins)}`:''}</span></div>
@@ -42,7 +42,7 @@ function viewNow(){
     </div>
   </div></section>
   <section class="band" style="padding-top:0"><div class="wrap cols">
-    <div class="card tracklist"><h2>Tracklist <small>RECENT PLAYS</small></h2>${recent.length?`<ol class="rows">${recent.map(p=>`<li class="row art-row"><span class="rk tiny" style="--c:${SRC[p.s].c}">${p.t>startOfDay()?esc(clock(p.t)):esc(new Date(p.t).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span>${songArt(p.a,p.k,p.b)}<div class="nm"><b>${extLink(openUrlFor(p,p.a+' '+p.k),p.k)}</b><small>${aLink(p.ak,p.a)}${p.v?` · ${esc(p.v)}`:''}</small></div><span class="v"><span class="src-tag" style="--c:${SRC[p.s].c}" title="${SRC[p.s].n}">${({S:'SP',A:'AM',B:'LB',X:'CF'})[p.s]||''}</span></span></li>`).join('')}</ol><a class="tl-more" href="#explore">Full history →</a>`:'<p class="note">Your plays will show up here.</p>'}</div>
+    <div class="card tracklist"><h2>Tracklist <small>RECENT PLAYS</small></h2>${recent.length?`<ol class="rows">${recent.map(p=>`<li class="row art-row"><span class="rk tiny" style="--c:${SRC[p.s].c}">${p.t>startOfDay()?esc(clock(p.t)):esc(new Date(p.t).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span>${songArt(p.a,p.k,p.b)}<div class="nm"><b>${extLink(openUrlFor(p,p.a+' '+p.k),p.k)}</b><small>${aLink(p.ak,p.a)}${p.v?` · ${esc(p.v)}`:''}</small></div><span class="v"><span class="src-tag" style="--c:${SRC[p.s].c}" title="${SRC[p.s].n}">${({S:'SP',A:'AM',B:'LB',X:'CF'})[p.s]||''}</span>${bmBtn(p.a,p.k,p.b,SRC[p.s].n,'Recent plays')}</span></li>`).join('')}</ol><a class="tl-more" href="#history">Full history →</a>`:'<p class="note">Your plays will show up here.</p>'}</div>
     <div style="display:grid;gap:clamp(16px,3vw,40px);align-content:start">
       ${USER&&PROFILE?`<div class="card"><h2>Friends listening now</h2><div id="frNow"><p class="note">Checking…</p></div></div>`:''}
       ${liveSourcesCard()}

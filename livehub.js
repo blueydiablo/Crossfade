@@ -261,7 +261,7 @@ async function resync(reason){
     if(!HUB.channel||HUB.channel.state!=='joined'){stopRealtime();startRealtime()}
     pokeSpotify(true);
     await Promise.allSettled([loadServerNow(),pullServerListens().then(n=>{if(n)rebuild()}),FR?loadFriendsNow():null,
-      Date.now()-(HUB.statusAt||0)>60000?loadSpotifyStatus():null]);
+      Date.now()-(HUB.statusAt||0)>60000?loadSpotifyStatus():null,typeof loadBookmarks==='function'?loadBookmarks():null]);
     applyLiveNow();
   }
   if(typeof livePoll==='function')await livePoll();

@@ -192,7 +192,7 @@ function viewExplore(){
     ${shown.map((o,i)=>{const nm=E.kind==='A'?aName(o.k):E.kind==='T'?o.p.k:o.p.b,sub=E.kind==='A'?'':aName(o.p.ak);
       const href=E.kind==='A'?artistHref(o.k):E.kind==='B'?albumHref(o.k):artistHref(o.p.ak);
       const art=E.kind==='A'?artistArt(o.k,'sm'):E.kind==='B'?albumArt(aName(o.p.ak),o.p.b,'sm'):songArt(aName(o.p.ak),o.p.k,o.p.b);
-      const r=`<tr class="click" data-href="${esc(href)}"><td class="n">${i+1}</td><td><div class="tcell">${art}<div><b>${esc(nm)}</b>${sub?`<br><small class="note">${esc(sub)}</small>`:''}</div></div><div class="segs">${segs(o,o.ms*max/(o[E.by]||1))}</div><small class="mmeta">${fmtN(o.n)} plays · ${fmtH(o.ms)} · ${esc(fmtD(o.first))}${fmtD(o.first)!==fmtD(o.last)?'–'+esc(fmtD(o.last)):''}</small></td><td class="n">${fmtN(o.n)}</td><td class="n">${fmtH(o.ms)}</td><td class="n">${esc(fmtD(o.first))}</td><td class="n">${esc(fmtD(o.last))}</td></tr>`;
+      const r=`<tr class="click" data-href="${esc(href)}"><td class="n">${i+1}</td><td><div class="tcell">${art}<div><b>${esc(nm)}</b>${sub?`<br><small class="note">${esc(sub)}</small>`:''}</div>${E.kind==='T'?bmBtn(aName(o.p.ak),o.p.k,o.p.b,'','Explore'):''}</div><div class="segs">${segs(o,o.ms*max/(o[E.by]||1))}</div><small class="mmeta">${fmtN(o.n)} plays · ${fmtH(o.ms)} · ${esc(fmtD(o.first))}${fmtD(o.first)!==fmtD(o.last)?'–'+esc(fmtD(o.last)):''}</small></td><td class="n">${fmtN(o.n)}</td><td class="n">${fmtH(o.ms)}</td><td class="n">${esc(fmtD(o.first))}</td><td class="n">${esc(fmtD(o.last))}</td></tr>`;
       return r}).join('')}
     </tbody></table>${list.length>E.limit?`<p><button id="more">Show more (${fmtN(list.length-E.limit)} left)</button></p>`:''}</div>
   </div></section>`;
