@@ -44,11 +44,11 @@ async function dzRelated(id){return cachedVal('ax:rel:'+id,MONTH,async()=>(dzErr
 async function wikiArtist(mbid){
   if(!mbid)return null;
   return cachedVal('ax:wd2:'+mbid,MONTH,async()=>{
-    const q=`SELECT ?item ?article WHERE { ?item wdt:P434 "${mbid}" . OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> } } LIMIT 1`;
-    const s=await getJSON('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q));
-    const b=s?.results?.bindings?.[0];if(!b)return null;
-    const qid=b.item.value.split('/').pop(),title=b.article?decodeURIComponent(b.article.value.split('/wiki/')[1]||''):'';
-    const e=(await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${qid}&props=claims&format=json&origin=*`))?.entities?.[qid];
+    // Wikidata's search finds the artist by MusicBrainz id in a fraction of the time a database query takes
+    const s=await getJSON(`https://www.wikidata.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent('haswbstatement:P434='+mbid)}&srlimit=1&format=json&origin=*`);
+    const qid=s?.query?.search?.[0]?.title;if(!qid||!/^Q\d+$/.test(qid))return null;
+    const e=(await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${qid}&props=claims|sitelinks&sitefilter=enwiki&format=json&origin=*`))?.entities?.[qid];
+    const title=e?.sitelinks?.enwiki?.title||'';
     const C=e?.claims||{};
     const ids=p=>(C[p]||[]).map(c=>c.mainsnak?.datavalue?.value?.id).filter(Boolean);
     const time=p=>{const v=(C[p]||[])[0]?.mainsnak?.datavalue?.value?.time;return v?v.replace(/^\+/,'').slice(0,10).replace(/-00/g,'-01'):''};
@@ -138,6 +138,15 @@ function mineMap(k){const m=new Map();if(!IDX?.art.has(k))return m;const a=agg({
 const heardPill=(mine,title)=>{const o=mine.get(normT(title));return o?`<span class="pill you">you · ${fmtN(o.n)}×</span>`:'<span class="pill new">new to you</span>'};
 const openPair=(artist,title)=>{const q=artist+' '+title;return `<a class="mini-open sp" href="${esc(PLAYERS.spotify[1](q))}" target="_blank" rel="noopener" aria-label="Open ${esc(title)} in Spotify">SP</a><a class="mini-open am" href="${esc(PLAYERS.apple[1](q))}" target="_blank" rel="noopener" aria-label="Open ${esc(title)} in Apple Music">AM</a>`};
 
+/* ---------- warm-up: load an artist's page quietly so opening it is instant ---------- */
+const WARM=new Set();
+function warmArtist(name){
+  const k=normA(name||'');if(!k||k==='?'||WARM.has(k)||!navigator.onLine)return;WARM.add(k);
+  const go=async()=>{try{const dz=await dzFindArtist(name);if(dz)await Promise.all([dzTopTracks(dz.id),dzAlbums(dz.id),dzRelated(dz.id)].map(p=>p.catch(()=>null)));
+    const mb=await resolveArtist(k,name);if(mb?.mbid)await Promise.all([wikiArtist(mb.mbid).then(w=>w?.title&&wikiBio(w.title)),mbReleaseGroups(mb.mbid)].map(p=>p.catch(()=>null)))}catch(e){}};
+  (window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>go(),{timeout:4000});
+}
+
 /* ---------- the page ---------- */
 function viewArtist(arg){
   stopPreview();
@@ -189,11 +198,12 @@ function viewArtist(arg){
 async function loadArtist(k,name,here){
   const still=()=>location.hash===here;
   const d={name,mb:null,dz:null,top:[],albs:[],wd:null,bio:null,lb:[],rel:[],albDetail:new Map()};AX.d=d;
+  setTimeout(()=>{d.waited=true;if(still()&&d.dzDone&&!d.base){buildTimeline(d);paintArtist(k,name,here)}},2500);
   const step=async(fn)=>{try{await fn()}catch(e){console.warn('artist',e)}if(still())paintArtist(k,name,here)};
   await Promise.all([
-    step(async()=>{d.dz=await dzFindArtist(name);if(!d.dz)return;
-      const [top,albs]=await Promise.all([dzTopTracks(d.dz.id).catch(()=>[]),dzAlbums(d.dz.id).catch(()=>[])]);d.top=top;d.albs=albs;
-      d.rel=await dzRelated(d.dz.id).catch(()=>[])}),
+    step(async()=>{try{d.dz=await dzFindArtist(name);if(!d.dz)return;
+      const [top,albs,rel]=await Promise.all([dzTopTracks(d.dz.id).catch(()=>[]),dzAlbums(d.dz.id).catch(()=>[]),dzRelated(d.dz.id).catch(()=>[])]);d.top=top;d.albs=albs;d.rel=rel}
+      finally{d.dzDone=true;if(d.waited)buildTimeline(d)}}),
     step(async()=>{const knownId=MBMAP.get(k);d.mb=await resolveArtist(k,name);
       if(d.mb&&!knownId&&d.mb.name&&normA(d.mb.name)!==k){MBMAP.delete(k);d.mb=null} // never show another artist's story
       if(!d.mb?.mbid)return;
@@ -240,7 +250,7 @@ function paintArtist(k,name,here){
       ${facts.length?`<dl class="ax-dl">${facts.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:''}</div>`;
   }
   /* facts */
-  const fEl=$('#axFacts');if(fEl&&(d.base||d.ready)){const fs=artistFacts(k,name,d,mine);
+  const fEl=$('#axFacts');if(fEl&&(d.base||d.ready||(d.dzDone&&d.waited))){const fs=artistFacts(k,name,d,mine);
     fEl.innerHTML=fs.length?fs.map((f,i)=>`<div class="fact" style="--i:${i}"><span class="fact-n">${String(i+1).padStart(2,'0')}</span><b>${f.big}</b><p>${f.text}</p></div>`).join(''):'<p class="note">Not enough data on this artist for fun facts yet.</p>'}
   /* hits */
   const hEl=$('#axHits');
@@ -264,7 +274,7 @@ function paintArtist(k,name,here){
   /* catalog */
   paintCatalog(k,name,here,mine);
   /* sounds like */
-  const sEl=$('#axLikeBox');if(sEl&&(d.base||d.ready)){
+  const sEl=$('#axLikeBox');if(sEl&&(d.base||d.ready||d.dzDone)){
     const seen=new Set([k]),list=[];for(const r of d.rel){const rk=normA(r.name);if(seen.has(rk))continue;seen.add(rk);list.push(r)}
     sEl.innerHTML=list.length?`<div class="like-grid">${list.slice(0,12).map(r=>{const rk=normA(r.name),me=IDX?.art.get(rk);
       return `<a class="like" href="${me?artistHref(rk):artistHrefName(r.name)}">${r.pic?`<span class="art md round has" style="background-image:url('${esc(r.pic)}')"></span>`:artTile('a',r.name,'','md',true)}<b>${esc(r.name)}</b><small>${me?fmtN(me.n)+' plays by you':'<span class="pill new">new to you</span>'}</small></a>`}).join('')}</div>`:'<p class="note">No similar artists found.</p>';

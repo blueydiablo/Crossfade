@@ -118,7 +118,7 @@ function viewNow(){
     </div>
   </div></section>`;
   hydrateArt(main);paintLiveTicks();
-  if(t){if(v)applyAuraMotion(v);else loadVibe(t).catch(()=>{})}
+  if(t){if(v)applyAuraMotion(v);else loadVibe(t).catch(()=>{});if(typeof warmArtist==='function'){warmArtist(t.a);if(s.topA)warmArtist(aName(s.topA.k))}}
   if(USER&&PROFILE)(async()=>{try{if(!FR)await loadFriends();await Promise.allSettled([pollFriendsNow(),loadFriendsLast()]);paintFriendsNow()}catch(e){const b=$('#frNow');if(b)b.innerHTML='<p class="note">Couldn\'t load friends.</p>'}})();
 }
 function paintFriendsNow(){
