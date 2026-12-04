@@ -75,9 +75,11 @@ function rebuild(){
   };
   for(const s of ['S','A'])for(const p of RAW[s]){if(p.ms!=null&&p.ms<minMs){short.push(p.t);continue}push(p,s)}
   // Crossfade Live plays (Spotify sync) come next, then ListenBrainz (Apple Music); each skips plays already counted
-  const keptX=[];for(const p of RAW.X){if(isDup(p)){dup.X++;continue}push(p,'X');keptX.push(p)}
+  // Live plays are shown under the platform they were played on (Apple Music or Spotify), however they arrived.
+  const plat=(p,s)=>p.v==='Apple Music'?'A':p.v==='Spotify'?'S':s;
+  const keptX=[];for(const p of RAW.X){if(isDup(p)){dup.X++;continue}push(p,plat(p,'X'));keptX.push(p)}
   if(keptX.length&&RAW.B.length){for(const p of keptX)addT(normT(p.k),p.t);sortAll()}
-  for(const p of RAW.B){if(isDup(p)){dup.B++;continue}push(p,'B')}
+  for(const p of RAW.B){if(isDup(p)){dup.B++;continue}push(p,plat(p,'B'))}
   out.sort((x,y)=>x.t-y.t);P=out;NAMES.clear();_player=null;
   for(const [k,m] of nameCount){let best='',n=-1;for(const [d,c] of m)if(c>n){n=c;best=d}NAMES.set(k,best)}
   const art=new Map(),played=new Set(),months=new Map(),years=new Set();

@@ -157,7 +157,7 @@ async function startHub(){
 function copyBtn(text,label='Copy'){return `<button class="sm" data-copy="${esc(text)}">${label}</button>`}
 function appleDirectCard(ap,iphoneNote){return `    <div class="card conn"><div class="conn-h"><span class="logo" style="background:#fa2d48">♪</span><div><h2>Apple Music</h2><p class="sub">Direct to Crossfade with your Apple Account. Checked every minute, even with Crossfade closed.</p></div></div>
       ${ap?`<p><span class="pill ok">Connected</span> ${ap.status==='reconnect'?'<span class="err">Apple Music needs you to reconnect (Apple sign-ins expire after a few months).</span>':''} <span class="note">${ap.last_played_at?`Latest play synced ${esc(ago(Date.parse(ap.last_played_at)))}`:'Waiting for your next song'}</span></p>
-        <p class="chips">${ap.status==='reconnect'?'<button class="on" id="apGo">Reconnect Apple Music</button>':''}<button class="sm" id="spSync">Sync now</button><button class="sm" id="apOff">Disconnect</button></p>`
+        <p class="chips">${ap.status==='reconnect'?'<button class="on" id="apGo">Reconnect Apple Music</button>':''}<button class="sm" data-sync>Sync now</button><button class="sm" id="apOff">Disconnect</button></p>`
       :`<p class="chips"><button class="on" id="apGo" ${HUB.mk?'':'disabled'}>${HUB.mk?'Connect Apple Music':'Getting Apple sign-in ready…'}</button></p>
         <p class="note">Needs an Apple Music subscription. Apple opens a window where you sign in with your Apple Account and tap Allow. ${iphoneNote}</p>
         ${HUB.apErr?`<p class="err">${esc(HUB.apErr)}</p>`:''}`}
@@ -168,8 +168,9 @@ function appleDirectCard(ap,iphoneNote){return `    <div class="card conn"><div 
       <div class="inline" style="max-width:460px"><input id="cLb" placeholder="ListenBrainz username" autocapitalize="off" value="${esc(prefs.lbUser||'')}"><button class="sm on" id="cLbSave">Save</button></div>
       </details>
     </div>`}
-function appleFsCard(lbLast){return `<div class="card conn"><div class="conn-h"><span class="logo" style="background:#fa2d48">♪</span><div><h2>Apple Music</h2><p class="sub">Through the free FastScrobbler app and ListenBrainz, because Apple doesn't let websites see what you play.</p></div></div>
+function appleFsCard(lbLast){const apLast=(()=>{for(let i=P.length-1;i>=0;i--)if(P[i].s==='A'&&(RAW.X.length||RAW.B.length)&&P[i].v)return P[i].t;return 0})();return `<div class="card conn"><div class="conn-h"><span class="logo" style="background:#fa2d48">♪</span><div><h2>Apple Music</h2><p class="sub">Through the free FastScrobbler app and ListenBrainz, because Apple doesn't let websites see what you play.</p></div></div>
       <div class="disclaimer"><b>ListenBrainz is only used for Apple Music.</b> Spotify connects straight to Crossfade. ListenBrainz is a free, open, non-profit service that simply carries your Apple Music plays across.</div>
+      ${prefs.lbUser&&USER?`<p><span class="pill ok">Tracking ${esc(prefs.lbUser)}</span> <span class="note">${apLast?`Latest Apple Music play saved ${esc(ago(apLast))}`:'Waiting for your first Apple Music song'}</span></p><p class="chips"><button class="sm" data-sync>Sync now</button></p>`:''}
       <div class="flow"><span>Apple Music</span><i>→</i><span>FastScrobbler</span><i>→</i><span>ListenBrainz</span><i>→</i><span class="me">Crossfade</span></div>
       <ol class="steps">
         <li><b>Make a ListenBrainz account.</b> Free at <a href="https://listenbrainz.org" target="_blank" rel="noopener">listenbrainz.org</a>.</li>
@@ -180,7 +181,7 @@ function appleFsCard(lbLast){return `<div class="card conn"><div class="conn-h">
         <li><b>Turn on Background App Refresh</b> for FastScrobbler: Settings → General → Background App Refresh.</li>
         <li><b>Enter your ListenBrainz username here:</b></li></ol>
       <div class="inline" style="max-width:460px"><input id="cLb" placeholder="ListenBrainz username" autocapitalize="off" value="${esc(prefs.lbUser||'')}"><button class="sm on" id="cLbSave">Save</button></div>
-      <p class="note">${lbLast?`<span class="pill ok">Receiving · last play ${esc(ago(lbLast))}</span> `:''}Keep your token private; it works like a password for your ListenBrainz account.</p>
+      <p class="note">Keep your token private; it works like a password for your ListenBrainz account.</p>
       <p class="note">Crossfade also watches your ListenBrainz “playing now” every minute and saves each song you listen to for a minute or more, even if FastScrobbler never sends it as finished. So your history fills in as long as “playing now” shows up.</p>
       <details class="adv"><summary>Tips for reliable tracking</summary><ul class="steps">
         <li>You don't need to keep FastScrobbler open. It works in the background and catches up on missed plays later.</li>
@@ -197,9 +198,9 @@ function viewConnect(){
   main.innerHTML=`<section class="band"><div class="wrap narrow">
     <h1>Connections</h1><p class="lede">Crossfade works with Spotify and Apple Music. Connect once and your plays stream in by themselves, on every device you use.</p>
     ${!signed?`<div class="card" style="margin-top:20px"><h2>Sign in first</h2><p class="sub">Connections belong to your Crossfade account, so they work on every device.</p><a class="btn on" href="#friends">Sign in or create an account</a></div>`:`
-    <div class="card conn" style="margin-top:20px"><div class="conn-h"><span class="logo" style="background:#1db954">S</span><div><h2>Spotify</h2><p class="sub">Direct to Crossfade. Checked every minute, even with Crossfade closed.</p></div></div>
+    <div class="card conn" style="margin-top:20px"><div class="conn-h"><span class="logo" style="background:#1db954">S</span><div><h2>Spotify</h2><p class="sub">Direct to Crossfade. Checked every minute, even with Crossfade closed. Only Spotify plays.</p></div></div>
       ${sp?`<p><span class="pill ok">Connected${sp.spotify_name?` as ${esc(sp.spotify_name)}`:''}</span> ${sp.status==='reconnect'?'<span class="err">Spotify needs you to reconnect.</span>':''} <span class="note">${sp.last_played_at?`Latest play synced ${esc(ago(Date.parse(sp.last_played_at)))}`:''}</span></p>
-        <p class="chips">${sp.status==='reconnect'?'<button class="on" id="spGo">Reconnect Spotify</button>':''}<button class="sm" id="spSync">Sync now</button><button class="sm" id="spOff">Disconnect</button></p>`
+        <p class="chips">${sp.status==='reconnect'?'<button class="on" id="spGo">Reconnect Spotify</button>':''}<button class="sm" data-sync>Sync now</button><button class="sm" id="spOff">Disconnect</button></p>`
       :CFG.spotifyClientId?`<p class="chips"><button class="on" id="spGo">Connect Spotify</button></p><p class="note">${iphoneNote} Spotify only allows a few people per app like this, so the site owner may need to add your Spotify email first.</p>`
       :`<p class="note">Spotify isn't switched on for this site yet.</p>`}
     </div>
@@ -208,7 +209,7 @@ function viewConnect(){
   </div></section>`;
   $$('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch(e){toast('Copy failed: select and copy it instead')}});
   const g=$('#spGo');if(g)g.onclick=()=>connectSpotify().catch(e=>toast(e.message));
-  $$('#spSync').forEach(ss=>ss.onclick=async()=>{ss.disabled=true;await pokeSpotify(true);await pullServerListens();rebuild();await Promise.allSettled([loadSpotifyStatus(),...(CFG.appleDirect?[loadAppleStatus()]:[])]);render()});
+  $$('[data-sync]').forEach(ss=>ss.onclick=async()=>{ss.disabled=true;await pokeSpotify(true);await pullServerListens();rebuild();await Promise.allSettled([loadSpotifyStatus(),...(CFG.appleDirect?[loadAppleStatus()]:[])]);render()});
   const ag=$('#apGo');if(ag)ag.onclick=async()=>{ag.disabled=true;ag.textContent='Waiting for Apple…';HUB.apErr='';
     try{await connectApple();toast('Apple Music connected');pokeSpotify(true)}catch(e){HUB.apErr=e.message||String(e)}render()};
   const ao=$('#apOff');if(ao)ao.onclick=async()=>{if(ao.dataset.sure){try{await unlinkApple()}catch(e){toast(e.message)}render()}else{ao.dataset.sure=1;ao.textContent='Tap again to disconnect'}};

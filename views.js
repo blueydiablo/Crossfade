@@ -3,7 +3,7 @@
 
 const main=$('#main');
 const draws=[];const ro=new ResizeObserver(()=>draws.forEach(f=>f()));
-const usedSrc=()=>SRCS.filter(s=>RAW[s].length);
+const usedSrc=()=>{const u=new Set();for(const p of P)u.add(p.s);return SRCS.filter(s=>u.has(s))};
 const legend=()=>`<div class="legend">${usedSrc().map(s=>`<span><b style="background:${SRC[s].c}"></b>${SRC[s].n}</span>`).join('')}</div>`;
 const segs=(o,max)=>SRCS.map(s=>o.src[s]?`<i style="width:${o.src[s]/max*100}%;background:${SRC[s].c}" title="${SRC[s].n}"></i>`:'').join('');
 const extLink=(href,text)=>`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
