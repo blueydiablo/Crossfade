@@ -6,12 +6,17 @@ const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit
 const fmtDur=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 function liveSourcesCard(){
-  const seen=new Map();for(let i=P.length-1;i>=0&&P[i].t>Date.now()-14*DAY;i--){const v=P[i].v||(P[i].s==='A'?'Apple Music':P[i].s==='S'?'Spotify':'');if(v&&!seen.has(v))seen.set(v,P[i].t)}
-  const row=(name,ok,how)=>`<li class="src-row ${ok?'ok':''}"><span class="dot"></span><div><b>${esc(name)}</b><small>${ok?`Live · last play ${esc(ago(ok))}`:how}</small></div></li>`;
-  const sp=HUB.spotify,ap=HUB.apple,apple=RAW.B.length?RAW.B.at(-1).t:0;
-  return `<div class="card"><h2>Live sources</h2><p class="sub">Plays stream into Crossfade by themselves once connected.</p><ul class="src-list">
-    ${row('Spotify',sp?(seen.get('Spotify')||Date.parse(sp.updated_at)):0,USER?'Not connected yet.':'Sign in, then connect.')}
-    ${row('Apple Music',ap?(seen.get('Apple Music')||Date.parse(ap.last_played_at||ap.connected_at||ap.updated_at)):apple,CFG.appleDirect?(USER?'Not connected yet.':'Sign in, then connect.'):'Via FastScrobbler and ListenBrainz (used only for Apple Music).')}
+  // green = connected (not "played something lately"); the line underneath says when the last play came in
+  const seen=new Map();for(let i=P.length-1;i>=0&&P[i].t>Date.now()-60*DAY;i--){const v=P[i].v||(P[i].s==='A'?'Apple Music':P[i].s==='S'?'Spotify':'');if(v&&!seen.has(v))seen.set(v,P[i].t)}
+  const sp=HUB.spotify,ap=HUB.apple;
+  const spOn=!!USER&&!!(sp||prefs.spotifyLinked),spBad=sp?.status==='reconnect';
+  const apOn=!!USER&&(CFG.appleDirect?!!(ap||prefs.appleLinked):!!prefs.lbUser),apBad=CFG.appleDirect&&ap?.status==='reconnect';
+  const spLast=seen.get('Spotify')||(sp?.last_played_at?Date.parse(sp.last_played_at):0);
+  const apLast=seen.get('Apple Music')||(RAW.B.length?RAW.B.at(-1).t:0);
+  const row=(name,on,bad,last,how)=>`<li class="src-row ${on&&!bad?'ok':''} ${bad?'warn':''}"><span class="dot"></span><div><b>${esc(name)}</b><small>${bad?'Needs reconnecting on the Connections page':on?`Connected${last?` · last play ${esc(ago(last))}`:' · waiting for your first play'}`:how}</small></div></li>`;
+  return `<div class="card" id="liveSrc"><h2>Live sources</h2><p class="sub">Plays stream in by themselves once connected.</p><ul class="src-list">
+    ${row('Spotify',spOn,spBad,spLast,USER?'Not connected yet.':'Sign in, then connect.')}
+    ${row('Apple Music',apOn,apBad,apLast,USER?(CFG.appleDirect?'Not connected yet.':'Set up FastScrobbler on the Connections page.'):'Sign in, then connect.')}
   </ul><p class="chips" style="margin-top:14px"><a class="btn on" href="#connect">Manage connections</a></p>${LIVE.err?`<p class="err">${esc(LIVE.err)}</p>`:''}</div>`;
 }
 
@@ -48,9 +53,9 @@ function viewNow(){
 }
 function paintFriendsNow(){
   const box=$('#frNow');if(!box||!FR)return;
-  const list=FR.friends.map(f=>({f,l:LIVE.friends.get(f.id)})).sort((a,b)=>(b.l?.now?1:0)-(a.l?.now?1:0));
+  const list=FR.friends.map(f=>({f,l:{now:friendNow(f.id)}})).sort((a,b)=>(b.l?.now?1:0)-(a.l?.now?1:0));
   if(!list.length){box.innerHTML='<p class="note">Add friends on the Friends tab to see what they\'re playing.</p>';return}
   box.innerHTML=`<ol class="rows">${list.map(({f,l})=>{const nm=f.profile.display_name||f.profile.username,n=l?.now;
-    return `<li class="row art-row"><span class="rk"></span>${n?(n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')):friendAvatar(f.summary,nm,'sm')}<div class="nm"><b><a class="lnk" href="#f/${encodeURIComponent(f.profile.username)}">${esc(nm)}</a></b><small>${n?`${esc(n.k)} · ${esc(n.a)}`:f.summary?.lb?'Not playing right now':'Hasn\'t connected ListenBrainz'}</small></div><span class="v">${n?'<span class="eq"><i></i><i></i><i></i></span>':''}</span></li>`}).join('')}</ol>`;
+    return `<li class="row art-row"><span class="rk"></span>${n?(n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')):friendAvatar(f.summary,nm,'sm')}<div class="nm"><b><a class="lnk" href="#f/${encodeURIComponent(f.profile.username)}">${esc(nm)}</a></b><small>${n?`${esc(n.k)} · ${esc(n.a)}`:(r=>r?.updated_at?`Not playing · last heard ${esc(ago(Date.parse(r.updated_at)))}`:'Not playing right now')(LIVE.friends.get(f.id)?.row)}</small></div><span class="v">${n?'<span class="eq"><i></i><i></i><i></i></span>':''}</span></li>`}).join('')}</ol>`;
   hydrateArt(box);
 }

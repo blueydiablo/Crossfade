@@ -14,7 +14,7 @@ async function livePoll(){
   if(LIVE.polling)return;LIVE.polling=true;LIVE.tick++;
   try{
     let now=null;
-    if(USER&&PROFILE){pokeSpotify();now=freshServerNow();if(Date.now()-HUB.lastPull>120000){const n=await pullServerListens().catch(()=>0);if(n){rebuild();if(['now','overview'].includes(curView()))render()}}}
+    if(USER&&PROFILE){pokeSpotify();await loadServerNow().catch(()=>{});now=freshServerNow();if(Date.now()-HUB.lastPull>120000){const n=await pullServerListens().catch(()=>0);if(n){rebuild();if(['now','overview'].includes(curView()))render()}}}
     if(!now&&prefs.lbUser){
       const j=await getJSON(`${LB}/user/${encodeURIComponent(prefs.lbUser)}/playing-now`,{gate:GATE.lb,headers:lbHeaders()});
       now=nowFromLB(j?.payload?.listens?.[0]);
@@ -29,6 +29,7 @@ async function livePoll(){
       const r=await syncListenBrainz();
       if(r.added){rebuild();if(!['now','overview'].includes(curView()))paintMini();else render()}
     }
+    if(USER&&FR&&curView()==='now'&&LIVE.tick%2===0){await pollFriendsNow().catch(()=>{});paintFriendsNow()}
     LIVE.err='';
     if(changed){setAmbientFromNow();paintMini();if(curView()==='now')render()}
     else{paintLiveTicks()}
@@ -41,7 +42,6 @@ function startLive(){
   go();LIVE.timer=setInterval(go,15000);
 }
 function stopLive(){clearInterval(LIVE.timer);LIVE.timer=null}
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&LIVE.timer)livePoll()});
 const curView=()=>{const h=decodeURIComponent((location.hash||'#now').slice(1));return h.split('/')[0]||'now'};
 
 /* ---------- live numbers ---------- */
@@ -118,8 +118,12 @@ function paintMini(){
 /* ---------- friends listening now ---------- */
 async function pollFriendsNow(){
   if(!FR?.friends?.length)return;
-  await Promise.all(FR.friends.filter(f=>f.summary?.lb).map(async f=>{
+  await loadFriendsNow().catch(()=>{}); // Crossfade's server knows both Spotify and Apple Music
+  // ListenBrainz only as a backup, for friends the server has nothing fresh for
+  await Promise.all(FR.friends.filter(f=>f.summary?.lb&&!rowNow(LIVE.friends.get(f.id)?.row)).map(async f=>{
     try{const j=await getJSON(`${LB}/user/${encodeURIComponent(f.summary.lb)}/playing-now`,{gate:GATE.lb});
-      LIVE.friends.set(f.id,{now:nowFromLB(j?.payload?.listens?.[0]),at:Date.now()})}catch(e){}
+      const e=LIVE.friends.get(f.id)||{};LIVE.friends.set(f.id,{...e,lb:nowFromLB(j?.payload?.listens?.[0]),lbAt:Date.now()})}catch(e){}
   }));
 }
+// what a friend is playing right now, judged fresh at the moment it's shown
+function friendNow(id){const e=LIVE.friends.get(id);if(!e)return null;return rowNow(e.row)||(e.lb&&Date.now()-(e.lbAt||0)<180000?e.lb:null)}

@@ -468,3 +468,5 @@ html.is-playing.has-live[data-view=now] body::before{background:
 /* "Top today": long names shrink to fit instead of being cut off */
 .np-tiles .tile strong.fitname{font-size:clamp(18px,calc(760px / var(--len)),46px);white-space:normal;overflow-wrap:anywhere;line-height:1.06;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip}
 @media(max-width:760px){.np-tiles .tile strong.fitname{font-size:clamp(14px,calc(190px / var(--len)),28px)}}
+
+.src-row.warn .dot{background:#f5a524;box-shadow:0 0 8px #f5a524}

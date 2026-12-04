@@ -37,18 +37,34 @@ function startRealtime(){
     .on('postgres_changes',{event:'*',schema:'public',table:'now_playing'},payload=>{
       const row=payload.new&&payload.new.user_id?payload.new:null;if(!row)return;
       if(row.user_id===USER.id){HUB.serverNow=row;applyLiveNow()}
-      else{LIVE.friends.set(row.user_id,{now:row.playing?nowFromRow(row):null,at:Date.now()});if(curView()==='now')paintFriendsNow()}})
-    .subscribe();
+      else{LIVE.friends.set(row.user_id,{row,at:Date.now()});if(curView()==='now')paintFriendsNow()}})
+    .subscribe(status=>{
+      if(status==='SUBSCRIBED'){HUB.rtOK=Date.now();return}
+      if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){ // dropped (common when a phone sleeps): rebuild it
+        HUB.rtOK=0;const ch=HUB.channel;HUB.channel=null;try{if(ch)SB.removeChannel(ch)}catch(e){}
+        clearTimeout(HUB.rtRetry);HUB.rtRetry=setTimeout(()=>{if(document.visibilityState==='visible')startRealtime()},4000)}
+    });
 }
 function stopRealtime(){if(HUB.channel){SB.removeChannel(HUB.channel);HUB.channel=null}}
 const nowFromRow=r=>r?{a:r.artist,k:r.track,b:r.album||'',dur:r.duration_ms||0,via:r.source||'',src:'Crossfade',started:Date.parse(r.started_at||r.updated_at)}:null;
-function freshServerNow(){
-  const r=HUB.serverNow;if(!r||!r.playing)return null;const n=nowFromRow(r);
-  const age=Date.now()-n.started,limit=(n.dur||8*60000)+90000;
-  return age<limit?n:null;
+// A now_playing row counts as "playing" if the server says so and the song can't have ended yet
+// (the server refreshes it every minute while something plays).
+function rowNow(r){
+  if(!r||!r.playing)return null;const n=nowFromRow(r);
+  const age=Date.now()-n.started,limit=(n.dur||8*60000)+90000,seen=Date.now()-Date.parse(r.updated_at||r.started_at||0);
+  return age<limit||seen<150000?n:null;
 }
+function freshServerNow(){return rowNow(HUB.serverNow)}
 async function loadServerNow(){
-  if(!USER)return;const {data}=await SB.from('now_playing').select('*').eq('user_id',USER.id).maybeSingle();HUB.serverNow=data||null;
+  if(!USER)return;const {data,error}=await SB.from('now_playing').select('*').eq('user_id',USER.id).maybeSingle();
+  if(error)throw error;HUB.serverNow=data||null; // on a network hiccup, keep what we had
+}
+// Friends' "playing now" straight from the server (Spotify and Apple Music alike), for everyone at once.
+async function loadFriendsNow(){
+  const ids=(FR?.friends||[]).map(f=>f.id);if(!USER||!ids.length)return;
+  const {data,error}=await SB.from('now_playing').select('*').in('user_id',ids);if(error)throw error;
+  const got=new Set();for(const row of data||[]){got.add(row.user_id);LIVE.friends.set(row.user_id,{row,at:Date.now()})}
+  for(const id of ids)if(!got.has(id)&&LIVE.friends.get(id)?.row)LIVE.friends.set(id,{row:null,at:Date.now()});
 }
 function applyLiveNow(){
   const n=freshServerNow();
@@ -93,7 +109,7 @@ async function finishSpotify(){ // runs on load when Spotify sends us back with 
   }catch(e){toast('Spotify: '+(e.message||e))}
   return true;
 }
-async function loadSpotifyStatus(){const {data}=await SB.rpc('spotify_status');HUB.spotify=data?.[0]||null;prefs.spotifyLinked=!!HUB.spotify;return HUB.spotify}
+async function loadSpotifyStatus(){const {data,error}=await SB.rpc('spotify_status');if(error)throw error;HUB.spotify=data?.[0]||null;prefs.spotifyLinked=!!HUB.spotify;HUB.statusAt=Date.now();return HUB.spotify}
 async function unlinkSpotify(){const {error}=await SB.rpc('unlink_spotify');if(error)throw error;HUB.spotify=null;prefs.spotifyLinked=false;await savePrefs()}
 async function pokeSpotify(force){
   if(!USER||!(prefs.spotifyLinked||prefs.appleLinked||prefs.lbUser))return;if(!force&&Date.now()-HUB.pokeAt<20000)return;HUB.pokeAt=Date.now();
@@ -158,7 +174,9 @@ async function syncMinPlay(force){
 /* ---------- start/stop with sign-in ---------- */
 async function startHub(){
   if(!USER||!PROFILE)return;
-  try{await loadServerNow();const n=await pullServerListens();if(n)rebuild();startRealtime();applyLiveNow();loadSpotifyStatus().catch(()=>{});syncLbWatchSetting().catch(()=>{});syncMinPlay().catch(()=>{});if(CFG.appleDirect)loadAppleStatus().catch(()=>{});if(n)render()}catch(e){console.warn('hub',e)}
+  try{await loadServerNow().catch(()=>{});const n=await pullServerListens();if(n)rebuild();startRealtime();applyLiveNow();
+    Promise.allSettled([loadSpotifyStatus(),...(CFG.appleDirect?[loadAppleStatus()]:[])]).then(()=>repaintLiveBits());
+    syncLbWatchSetting().catch(()=>{});syncMinPlay().catch(()=>{});if(n)render()}catch(e){console.warn('hub',e)}
 }
 
 /* ---------- Connections screen ---------- */
@@ -230,3 +248,35 @@ function viewConnect(){
     if(signed&&!HUB._stLoaded){HUB._stLoaded=1;Promise.allSettled([loadSpotifyStatus(),...(CFG.appleDirect?[loadAppleStatus()]:[])]).then(()=>{if(curView()==='connect')render()})}
 }
 
+
+
+/* ---------- staying in sync without refreshing ----------
+   Phones freeze background pages and drop live connections. Whenever Crossfade comes back on screen
+   (or the network returns) it re-syncs everything at once: what's playing, new plays, friends,
+   connection status, and the live feed itself. */
+let resumeAt=0;
+async function resync(reason){
+  if(Date.now()-resumeAt<3000)return;resumeAt=Date.now();
+  if(USER&&PROFILE){
+    if(!HUB.channel||HUB.channel.state!=='joined'){stopRealtime();startRealtime()}
+    pokeSpotify(true);
+    await Promise.allSettled([loadServerNow(),pullServerListens().then(n=>{if(n)rebuild()}),FR?loadFriendsNow():null,
+      Date.now()-(HUB.statusAt||0)>60000?loadSpotifyStatus():null]);
+    applyLiveNow();
+  }
+  if(typeof livePoll==='function')await livePoll();
+  repaintLiveBits();
+  const v=curView();if(['now','overview','friends','f'].includes(v)&&!isTyping())render();
+}
+const isTyping=()=>{const a=document.activeElement;return !!a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable)};
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resync('visible')});
+addEventListener('pageshow',e=>{if(e.persisted)resync('pageshow')});
+addEventListener('focus',()=>resync('focus'));
+addEventListener('online',()=>{resumeAt=0;resync('online')});
+// small parts that show "x min ago" or live status refresh themselves, no full redraw
+function repaintLiveBits(){
+  const ls=document.getElementById('liveSrc');if(ls)ls.outerHTML=liveSourcesCard();
+  if(curView()==='now'&&typeof paintFriendsNow==='function')paintFriendsNow();
+  paintMini();
+}
+setInterval(()=>{if(document.visibilityState==='visible')repaintLiveBits()},30000);
