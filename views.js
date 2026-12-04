@@ -182,7 +182,7 @@ function viewExplore(){
     <h1>Explore everything</h1><p class="lede">${fmtN(a.n)} plays and ${fmtH(a.ms)} in this view. Tap anything to open its page.</p>
     <div class="ctl">
       <label class="f"><b>Period</b><select id="eR">${ranges.map(([v,l])=>`<option value="${v}" ${v===E.range?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
-      <label class="f"><b>Custom from / to</b><span style="display:flex;gap:6px"><input type="date" id="eF" value="${esc(E.from)}"><input type="date" id="eT" value="${esc(E.to)}"></span></label>
+      <label class="f"><b>Custom from / to</b><span class="dates"><input type="date" id="eF" aria-label="From" value="${esc(E.from)}"><input type="date" id="eT" aria-label="To" value="${esc(E.to)}"></span></label>
       <label class="f"><b>Source</b><select id="eS"><option value="">All sources</option>${usedSrc().map(s=>`<option value="${s}" ${E.src===s?'selected':''}>${SRC[s].n}</option>`).join('')}</select></label>
       <label class="f"><b>Search</b><input id="eQ" type="search" value="${esc(E.q)}" placeholder="Artist, song or album"></label>
     </div>

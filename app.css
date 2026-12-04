@@ -418,3 +418,32 @@ header::after{content:"";display:block;height:3px;background:linear-gradient(90d
 .knob input[type=range]{width:100%;accent-color:var(--acc);min-height:32px;padding:0;border:0}
 .knob .ends{display:flex;justify-content:space-between;gap:8px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .knob .cap{font-size:13px;color:var(--ink)}
+
+/* ---- update 25 finishing touches ---- */
+/* wordmark stays white; the pill keeps the green-to-red fade */
+.brand{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff}
+/* song title: big, not huge */
+.np-title{font-size:clamp(40px,6vw,84px);line-height:.92}
+@media(max-width:760px){.np-title{font-size:clamp(36px,10.5vw,54px)}}
+/* progress bar in the platform colour */
+.np-meta .np-bar i{background:var(--plat,var(--acc))}
+/* active tab: plain white */
+nav a[aria-current=page],nav a[aria-current=page]:hover{background:#fff;color:#0b0b0c}
+@media(max-width:760px){nav a[aria-current=page]{background:#fff;color:#0b0b0c}}
+/* form fields always fit their boxes */
+input,select,textarea{max-width:100%;min-width:0;box-sizing:border-box}
+input[type=date],input[type=month],input[type=time]{-webkit-appearance:none;appearance:none;width:100%;min-height:44px;padding:10px 10px;line-height:1.2;font-size:15px;color:var(--ink);color-scheme:dark;display:block}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-calendar-picker-indicator{opacity:.7;margin-left:4px}
+.dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:6px}
+label.f,label.f>*{min-width:0}
+select{text-overflow:ellipsis;white-space:nowrap;overflow:hidden;padding-right:28px}
+/* the background follows the playing song's cover, and fades between songs */
+@property --live{syntax:"<color>";inherits:true;initial-value:#fa2d48}
+@property --live2{syntax:"<color>";inherits:true;initial-value:#1db954}
+html{transition:--live 1.4s ease,--live2 1.4s ease}
+#ambient i.on{opacity:.32}
+html.is-playing.has-live body::before{background:
+  radial-gradient(90% 60% at 10% 0%,color-mix(in srgb,var(--live) 30%,transparent),transparent 70%),
+  radial-gradient(80% 55% at 100% 15%,color-mix(in srgb,var(--live2) 22%,transparent),transparent 70%),
+  linear-gradient(180deg,transparent 40%,var(--bg) 95%)}

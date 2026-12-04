@@ -186,16 +186,15 @@ function appleFsCard(lbLast){const apLast=(()=>{for(let i=P.length-1;i>=0;i--)if
         <li><b>Copy your ListenBrainz token.</b> Sign in at <a href="https://listenbrainz.org/settings/" target="_blank" rel="noopener">listenbrainz.org/settings</a>, find <b>User token</b> and tap copy. It's a long code of letters and numbers.</li>
         <li><b>Connect FastScrobbler to ListenBrainz.</b> Open FastScrobbler, choose <b>ListenBrainz</b> (not Last.fm), paste your token and save. Allow access to Apple Music when it asks.</li>
         <li><b>Turn on Listening History:</b> iPhone Settings → Apps → Music → <b>Use Listening History</b>. FastScrobbler uses it to catch up on any plays it missed.</li>
-        <li><b>Turn on Background App Refresh</b> for FastScrobbler: Settings → General → Background App Refresh.</li>
-        <li><b>Enter your ListenBrainz username here:</b></li></ol>
+                <li><b>Enter your ListenBrainz username here:</b></li></ol>
       <div class="inline" style="max-width:460px"><input id="cLb" placeholder="ListenBrainz username" autocapitalize="off" value="${esc(prefs.lbUser||'')}"><button class="sm on" id="cLbSave">Save</button></div>
       <p class="note">Keep your token private; it works like a password for your ListenBrainz account.</p>
       <p class="note">Crossfade saves each song FastScrobbler shows as playing once you’ve listened for about a minute, even if the app never reports it as finished.</p>
-      <div class="disclaimer warn"><b>Keep FastScrobbler open.</b> Leave it running in the background (don't swipe it away), or your Apple Music plays won't make it here. Why? Apple, in its infinite wisdom, won't let other apps or websites see what you're listening to, unless you pay them $99 a year for a peek. So FastScrobbler has to stay awake and take notes, like a friend at the show writing down the setlist on a napkin. Spotify, by comparison, just tells us. Your move, Apple.</div>
+      <div class="disclaimer warn"><b>Keep FastScrobbler open on your screen while you listen.</b> Not in the background: actually open. If you switch to another app or lock your phone, your Apple Music plays stop making it here. Why? Apple, in its infinite wisdom, won't let other apps or websites see what you're listening to, unless you pay them $99 a year for a peek. So FastScrobbler has to stay awake and take notes, like a friend at the show writing down the setlist on a napkin. Spotify, by comparison, just tells us. Your move, Apple.</div>
       <details class="adv"><summary>Tips for reliable tracking</summary><ul class="steps">
-        <li>Keep FastScrobbler running in the background. It's the only way Apple Music plays get through.</li>
-        <li>Don't swipe FastScrobbler away in the app switcher; that stops it until you open it again.</li>
-        <li>If plays look behind, open FastScrobbler for a moment to make it catch up.</li>
+        <li>Keep FastScrobbler open on screen while you listen. It's the only way Apple Music plays get through.</li>
+        <li>Start your music in Apple Music, then switch back to FastScrobbler and leave it up.</li>
+        <li>If you switched away, open FastScrobbler again. It may catch up on some recent plays, but not always.</li>
         <li>Use only one scrobbler app at a time, or plays may be counted twice.</li>
         <li>Apple Music plays usually show up within a few minutes. Spotify is checked every minute.</li></ul></details>
     </div>`}
