@@ -24,7 +24,7 @@ function viewNow(){
   main.innerHTML=`<section class="band now-band"><div class="wrap now">
     <div class="np-cover">${cover}</div>
     <div class="np-meta" style="--plat:${t?({spotify:'var(--sp)',apple:'var(--am)'})[platOf(t)]||'var(--acc)':'var(--acc)'}">
-      <p class="np-status">${n?`<span class="eq"><i></i><i></i><i></i></span>Now playing${n.via?` · ${esc(n.via)}`:''}`:t?`Last played ${esc(ago(t.ended))}${t.via?` · ${esc(t.via)}`:''}`:'Nothing playing yet'}</p>
+      <p class="np-status">${n?`<span class="eq"><i></i><i></i><i></i></span>Now playing · ${esc(openNameFor(n))}`:t?`Last played ${esc(ago(t.ended))}${t.via?` · ${esc(t.via)}`:''}`:'Nothing playing yet'}</p>
       <h1 class="np-title">${t?esc(t.k):(USER||prefs.lbUser)?'Press play anywhere':'Connect a live source'}</h1>
       <p class="np-artist">${t?(known?aLink(ak,t.a):esc(t.a))+(t.b?` <span>· ${esc(t.b)}</span>`:''):(USER||prefs.lbUser)?'Crossfade is listening. Start a song on any connected service.':'Connect a service to stream your plays in live.'}</p>
       ${n?.dur?`<div class="np-bar"><i id="nowProg"></i></div><p class="np-time"><span id="nowElapsed">0:00</span><span>${fmtDur(n.dur)}</span></p>`:''}

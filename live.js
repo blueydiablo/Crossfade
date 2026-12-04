@@ -22,6 +22,7 @@ async function livePoll(){
     if(USER&&PROFILE){const srv=freshServerNow();if(srv)now=srv} // direct Spotify wins, even if it arrived mid-poll
     const changed=nowKey(now)!==nowKey(LIVE.now);
     if(changed){if(LIVE.now)LIVE.last={...LIVE.now,ended:Date.now()};LIVE.now=now;LIVE.since=Date.now()}
+    else if(now&&LIVE.now&&(now.via!==LIVE.now.via||now.src!==LIVE.now.src)){LIVE.now={...LIVE.now,...now};paintMini();if(curView()==='now')render()} // same song, better label (e.g. Spotify)
     // pull new finished listens when the song changes, and at least every minute
     if(prefs.lbUser&&(changed||Date.now()-LIVE.lastSync>60000)){
       LIVE.lastSync=Date.now();
@@ -73,7 +74,7 @@ async function setAmbient(kind,artist,second){
   const layer=document.createElement('i');layer.style.backgroundImage=`url("${u.replace(/"/g,'%22')}")`;
   const img=new Image();img.referrerPolicy='no-referrer';img.onload=()=>{wrap.appendChild(layer);requestAnimationFrame(()=>layer.classList.add('on'));
     [...wrap.children].slice(0,-1).forEach(old=>{old.classList.remove('on');setTimeout(()=>old.remove(),1600)})};img.src=u;
-  samplePalette(u);
+  samplePalette(/^(data:|blob:|\/)/.test(u)||u.startsWith(location.origin)?u:FN_BASE+'/spotify-sync?img='+encodeURIComponent(u));
 }
 function clearAmbient(){AMB={key:'',url:''};const w=$('#ambient');if(w)[...w.children].forEach(o=>{o.classList.remove('on');setTimeout(()=>o.remove(),1600)});resetPalette()}
 function setAmbientFromNow(){

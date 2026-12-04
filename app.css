@@ -381,3 +381,6 @@ nav a[aria-current=page]{background:var(--acc);color:#0b0b0c}
 .np-meta .np-status{color:var(--plat)}.np-meta .eq i{background:var(--plat)}
 .np-meta .btn.on{background:var(--plat);border-color:var(--plat);color:#0b0b0c}
 .mini a{border-left-color:var(--plat,var(--acc))}.mini .eq i{background:var(--plat,var(--acc))}
+
+/* the Crossfade mark, back in the top bar */
+.brand i{display:block;width:34px;height:18px;border-radius:9px;background:linear-gradient(90deg,var(--sp),var(--am));flex:none}
