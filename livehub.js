@@ -10,7 +10,7 @@ const HUB={tokens:null,spotify:null,apple:null,mk:null,mkP:null,channel:null,ser
 
 /* ---------- plays stored on the server ---------- */
 let pullP=null;
-function pullServerListens(){if(!pullP)pullP=_pull().finally(()=>{pullP=null});return pullP}
+function pullServerListens(){if(!pullP)pullP=Promise.race([_pull(),sleep(30000).then(()=>{throw new Error('timed out')})]).finally(()=>{pullP=null});return pullP}
 async function _pull(){
   if(!USER)return 0;
   const since=RAW.X.reduce((m,p)=>p.t>m?p.t:m,0);let added=0,from=since?new Date(since).toISOString():'1970-01-01T00:00:00Z';
@@ -37,7 +37,7 @@ function startRealtime(){
     .on('postgres_changes',{event:'*',schema:'public',table:'now_playing'},payload=>{
       const row=payload.new&&payload.new.user_id?payload.new:null;if(!row)return;
       if(row.user_id===USER.id){HUB.serverNow=row;applyLiveNow()}
-      else{const old=LIVE.friends.get(row.user_id)?.row;LIVE.friends.set(row.user_id,{row,at:Date.now()});
+      else{const old=LIVE.friends.get(row.user_id)?.row;LIVE.friends.set(row.user_id,{row,at:Date.now()});watchSongEnd(row.user_id,rowNow(row));
         const moved=!old||old.track!==row.track||old.playing!==row.playing;
         if(moved&&typeof loadFriendsLast==='function')setTimeout(()=>loadFriendsLast(true).then(()=>{if(curView()==='now')paintFriendsNow()}).catch(()=>{}),4000);
         const v=curView();
@@ -70,12 +70,12 @@ async function loadServerNow(){
 async function loadFriendsNow(){
   const ids=(FR?.friends||[]).map(f=>f.id);if(!USER||!ids.length)return;
   const {data,error}=await SB.from('now_playing').select('*').in('user_id',ids);if(error)throw error;
-  const got=new Set();for(const row of data||[]){got.add(row.user_id);LIVE.friends.set(row.user_id,{row,at:Date.now()})}
+  const got=new Set();for(const row of data||[]){got.add(row.user_id);LIVE.friends.set(row.user_id,{row,at:Date.now()});watchSongEnd(row.user_id,rowNow(row))}
   for(const id of ids)if(!got.has(id)&&LIVE.friends.get(id)?.row)LIVE.friends.set(id,{row:null,at:Date.now()});
 }
 function applyLiveNow(){
   const n=freshServerNow();
-  if(n){const changed=nowKey(n)!==nowKey(LIVE.now);LIVE.now=n;LIVE.since=n.started||Date.now();
+  if(n){const changed=nowKey(n)!==nowKey(LIVE.now);LIVE.now=n;LIVE.since=n.started||Date.now();watchSongEnd(USER.id,n);
     if(changed){setAmbientFromNow();paintMini();if(curView()==='now')renderNowSmooth()}}
   else if(LIVE.now?.src==='Crossfade'){LIVE.last={...LIVE.now,ended:Date.now()};LIVE.now=null;setAmbientFromNow();paintMini();if(curView()==='now')renderNowSmooth()}
 }
@@ -118,9 +118,29 @@ async function finishSpotify(){ // runs on load when Spotify sends us back with 
 }
 async function loadSpotifyStatus(){const {data,error}=await SB.rpc('spotify_status');if(error)throw error;HUB.spotify=data?.[0]||null;prefs.spotifyLinked=!!HUB.spotify;HUB.statusAt=Date.now();return HUB.spotify}
 async function unlinkSpotify(){const {error}=await SB.rpc('unlink_spotify');if(error)throw error;HUB.spotify=null;prefs.spotifyLinked=false;await savePrefs()}
-async function pokeSpotify(force){
-  if(!USER||!(prefs.spotifyLinked||prefs.appleLinked||prefs.lbUser))return;if(!force&&Date.now()-HUB.pokeAt<20000)return;HUB.pokeAt=Date.now();
-  try{await fetch(FN_BASE+'/spotify-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:USER.id})})}catch(e){}
+async function pokeSpotify(force,who){
+  if(!USER)return;const id=who||USER.id;
+  if(!who&&!(prefs.spotifyLinked||prefs.appleLinked||prefs.lbUser))return;
+  HUB.pokes=HUB.pokes||{};if(!force&&Date.now()-(HUB.pokes[id]||0)<20000)return;
+  if(force&&Date.now()-(HUB.pokes[id]||0)<3000)return; // never hammer the server
+  HUB.pokes[id]=Date.now();if(!who)HUB.pokeAt=Date.now();
+  try{await fetchWithin(12000)(FN_BASE+'/spotify-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:id})})}catch(e){}
+}
+// When a song is due to end, ask the server straight away (and twice more if needed),
+// so the next song shows within seconds instead of waiting for the next regular check.
+const ENDT=new Map();
+function watchSongEnd(id,n){
+  const prev=ENDT.get(id);if(!n||!n.dur||!n.started){if(prev){clearTimeout(prev.t);ENDT.delete(id)}return}
+  const key=nowKey(n)+'@'+Math.round(n.started/1000);if(prev?.key===key)return;if(prev)clearTimeout(prev.t);
+  const due=n.started+n.dur+1500-Date.now();if(due>20*60000)return;
+  const step=(tries)=>{const t=setTimeout(async()=>{
+      await pokeSpotify(true,id===USER?.id?null:id);await sleep(1800);
+      if(id===USER?.id){await loadServerNow().catch(()=>{});applyLiveNow()}
+      else{await loadFriendsNow().catch(()=>{});if(curView()==='now')paintFriendsNow()}
+      const cur=id===USER?.id?LIVE.now:friendNow(id);
+      if(cur&&nowKey(cur)===nowKey(n)&&tries<2)step(tries+1);else ENDT.delete(id);
+    },tries?[0,4000,8000][tries]:Math.max(0,due));ENDT.set(id,{key,t})};
+  step(0);
 }
 
 /* ---------- Apple Music (direct, via Apple's MusicKit sign-in) ---------- */

@@ -19,11 +19,6 @@ const vibeOf=g=>{const s=String(g||'').toLowerCase();for(const [re,e,w] of VIBES
 let AURA={key:'',vibe:null};
 function applyAuraMotion(v){const r=document.documentElement.style,e=v?.e??.5;
   r.setProperty('--aura-drift',(22-e*13).toFixed(1)+'s');r.setProperty('--aura-beat',(1.6-e*1.05).toFixed(2)+'s')}
-function vibeCard(v){
-  return `<div class="vibe-read" id="vibeRead"><div class="vr-top"><span>Vibe read</span><span>${esc(v?.genre||'Reading the room…')}</span></div>
-    <p class="vr-words">${esc(v?v.words:'Listening…')}</p>
-    <div class="vr-meter"><span>Calm</span><div class="vr-bar"><i style="width:${Math.round((v?.e??.5)*100)}%"></i></div><span>Wild</span></div></div>`;
-}
 async function loadVibe(t){
   const k=normA(t.a),key=k;if(AURA.key===key&&AURA.vibe)return AURA.vibe;
   AURA.key=key;AURA.vibe=null;
@@ -31,7 +26,7 @@ async function loadVibe(t){
   const tags=(MBINFO.get(k)?.tags||[]).join(' ');
   const v=vibeOf(g||tags);if(!g&&tags)v.genre=tags.split(' ')[0];
   if(AURA.key!==key)return null;AURA.vibe=v;applyAuraMotion(v);
-  const el=$('#vibeRead');if(el)el.outerHTML=vibeCard(v);return v;
+  return v;
 }
 // When the song changes on the Now page, the old cover drifts out before the new one floats in.
 let NOWKEY='',swapT=0;
@@ -71,14 +66,13 @@ function viewNow(){
   document.documentElement.classList.toggle('np-song',!!t);
   const v=t&&AURA.key===ak?AURA.vibe:null;
   main.innerHTML=`<section class="band now-band${entering?' np-enter':''}"><div class="wrap now">
-    <div class="np-cover"><div class="np-float">${t?'<span class="np-glow" aria-hidden="true"></span>':''}${cover}</div></div>
+    <div class="np-cover"><div class="np-stage${t?' on':''}">${t?'<span class="np-glow" aria-hidden="true"></span>':''}<div class="np-frame">${cover}</div></div></div>
     <div class="np-meta" style="--plat:${t?({spotify:'var(--sp)',apple:'var(--am)'})[platOf(t)]||'var(--acc)':'var(--acc)'}">
       <p class="np-status">${n?`<span class="eq"><i></i><i></i><i></i></span>Now playing · ${esc(openNameFor(n))}`:t?`Last played ${esc(ago(t.ended))}${t.via?` · ${esc(t.via)}`:''}`:'Nothing playing yet'}</p>
       <h1 class="np-title">${t?esc(t.k):(USER||prefs.lbUser)?'Press play anywhere':'Connect a live source'}</h1>
       <p class="np-artist">${t?artistLinkAny(t.a)+(t.b?` <span>· ${esc(t.b)}</span>`:''):(USER||prefs.lbUser)?'Crossfade is listening. Start a song on any connected service.':'Connect a service to stream your plays in live.'}</p>
       ${n?.dur?`<div class="np-bar"><i id="nowProg"></i></div><p class="np-time"><span id="nowElapsed">0:00</span><span>${fmtDur(n.dur)}</span></p>`:''}
       ${t?`<p class="chips"><a class="btn on" href="${openUrlFor(t,t.a+' '+t.k)}" target="_blank" rel="noopener">Open in ${esc(openNameFor(t))} ↗</a>${bmBtn(t.a,t.k,t.b,openNameFor(t),n?'Now playing':'Recent plays').replace('class="bm','class="bm big')}${known?`<a class="btn" href="${artistHref(ak)}">${esc(t.a)}</a>`:''}</p>`:''}
-      ${t?vibeCard(v):''}
     </div>
     <div class="np-tiles">
       <div class="tile"><small>Today</small><strong><span id="liveMins">${fmtN(s.mins)}</span><em> min</em></strong><span class="note">${fmtN(s.plays)} plays${s.yMins?` · yesterday ${fmtN(s.yMins)}`:''}</span></div>

@@ -3,7 +3,12 @@
    and a small shared "taste summary" that only accepted friends can read. */
 
 const CFG=window.CF_CONFIG||{};
-const SB=(window.supabase&&CFG.supabaseUrl&&CFG.supabaseKey)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+// A request that never answers (common on phones when the signal changes) is cut off, so live updates can't freeze.
+function fetchWithin(ms){return (u,o={})=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  if(o.signal){if(o.signal.aborted)c.abort();else o.signal.addEventListener('abort',()=>c.abort(),{once:true})}
+  return fetch(u,{...o,signal:c.signal}).finally(()=>clearTimeout(t))}}
+const sbFetch=(u,o)=>fetchWithin(/\/storage\/v1\//.test(String(u))?120000:15000)(u,o);
+const SB=(window.supabase&&CFG.supabaseUrl&&CFG.supabaseKey)?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{global:{fetch:sbFetch},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 let USER=null, PROFILE=null, SYNC={busy:false,msg:'',at:0};
 const hasAccounts=()=>!!SB;
 

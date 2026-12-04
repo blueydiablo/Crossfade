@@ -43,7 +43,7 @@ async function dzRelated(id){return cachedVal('ax:rel:'+id,MONTH,async()=>(dzErr
 // Wikidata: who/where/when, labels, members, awards. Wikipedia: the bio.
 async function wikiArtist(mbid){
   if(!mbid)return null;
-  return cachedVal('ax:wd:'+mbid,MONTH,async()=>{
+  return cachedVal('ax:wd2:'+mbid,MONTH,async()=>{
     const q=`SELECT ?item ?article WHERE { ?item wdt:P434 "${mbid}" . OPTIONAL { ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> } } LIMIT 1`;
     const s=await getJSON('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q));
     const b=s?.results?.bindings?.[0];if(!b)return null;
@@ -53,7 +53,7 @@ async function wikiArtist(mbid){
     const ids=p=>(C[p]||[]).map(c=>c.mainsnak?.datavalue?.value?.id).filter(Boolean);
     const time=p=>{const v=(C[p]||[])[0]?.mainsnak?.datavalue?.value?.time;return v?v.replace(/^\+/,'').slice(0,10).replace(/-00/g,'-01'):''};
     const str=p=>(C[p]||[])[0]?.mainsnak?.datavalue?.value?.text||(C[p]||[])[0]?.mainsnak?.datavalue?.value||'';
-    const raw={human:ids('P31').includes('Q5'),inception:time('P571'),born:time('P569'),died:time('P570'),ended:time('P576'),birthName:typeof str('P1477')==='string'?str('P1477'):'',
+    const raw={human:ids('P31').includes('Q5'),inception:time('P571'),born:time('P569'),died:time('P570'),ended:time('P576'),workStart:time('P2031'),workEnd:time('P2032'),birthName:typeof str('P1477')==='string'?str('P1477'):'',
       place:ids('P740')[0]||ids('P19')[0]||'',country:ids('P495')[0]||ids('P27')[0]||'',genres:ids('P136').slice(0,6),labels:ids('P264').slice(0,6),
       members:ids('P527').slice(0,8),instruments:ids('P1303').slice(0,5),awards:(C.P166||[]).length,noms:(C.P1411||[]).length};
     const need=[raw.place,raw.country,...raw.genres,...raw.labels,...raw.members,...raw.instruments].filter(Boolean);
@@ -63,6 +63,42 @@ async function wikiArtist(mbid){
     return {...raw,title,place:lab(raw.place),country:lab(raw.country),genres:labs(raw.genres),labels:labs(raw.labels),members:labs(raw.members),instruments:labs(raw.instruments)};
   });
 }
+// MusicBrainz release groups: the original release date of every album, EP and single (not reissue dates)
+async function mbReleaseGroups(mbid){
+  if(!mbid)return [];
+  return cachedVal('ax:rg:'+mbid,MONTH,async()=>{let out=[],off=0;
+    for(let i=0;i<4;i++){const j=await getJSON(`${MB}/release-group?artist=${mbid}&fmt=json&limit=100&offset=${off}`,{gate:GATE.mb});
+      const rg=j?.['release-groups']||[];
+      out=out.concat(rg.map(r=>({title:r.title,type:String(r['primary-type']||'').toLowerCase(),sec:(r['secondary-types']||[]).map(x=>String(x).toLowerCase()),date:r['first-release-date']||''})));
+      off+=rg.length;if(!rg.length||off>=(j?.['release-group-count']||0))break}
+    return out});
+}
+const NOT_ORIGINAL=/\b(live|remaster(ed)?|deluxe|edition|anniversary|expanded|greatest hits|best of|collection|anthology|instrumentals?|remixes|sped up|slowed)\b/i;
+const padDate=s=>!s?'':s.length===4?s+'-01-01':s.length===7?s+'-01':s.slice(0,10);
+// One timeline of original releases drives every date on the page.
+function buildTimeline(d){
+  const now=new Date().getFullYear(),rel=new Map();
+  const put=(title,type,date)=>{const y=yearOf(date);if(!y||y<1900||y>now+1)return;const key=normT(title)+'|'+type,cur=rel.get(key);if(!cur||date<cur.date)rel.set(key,{title,type,date})};
+  for(const r of d.rg||[])if(!r.sec.length&&['album','ep','single'].includes(r.type)&&!NOT_ORIGINAL.test(r.title))put(r.title,r.type,padDate(r.date));
+  const first=new Map();for(const v of rel.values()){const t=normT(v.title),c=first.get(t);if(!c||v.date<c)first.set(t,v.date)}
+  // streaming services often carry a reissue's date: use the original, and fold duplicate editions together
+  const keep=new Map();
+  for(const a of d.albs){const o=first.get(normT(a.title));if(o&&(!a.date||o<a.date))a.date=o;
+    const key=normT(a.title)+'|'+a.type,p=keep.get(key);if(!p||a.fans>p.fans||(a.fans===p.fans&&a.date<p.date))keep.set(key,a)}
+  d.albs=[...keep.values()];
+  if(!(d.rg||[]).length)for(const a of d.albs)if(a.type!=='compile'&&!NOT_ORIGINAL.test(a.title))put(a.title,a.type,a.date);
+  for(const v of rel.values()){const t=normT(v.title),c=first.get(t);if(!c||v.date<c)first.set(t,v.date)}
+  const list=[...rel.values()].sort((a,b)=>a.date.localeCompare(b.date)),ys=list.map(r=>yearOf(r.date));
+  const wd=d.wd,born=yearOf(wd?.born),human=wd?wd.human:d.mb?.type==='Person';
+  let start=ys[0]||0;const ws=yearOf(wd?.workStart);if(ws&&(!start||ws<start))start=ws;
+  if(!human){const inc=yearOf(wd?.inception)||(d.mb?.type==='Group'?+(d.mb.begin||0):0);if(inc&&(!start||inc<start))start=inc}
+  if(born&&start&&start<born+8)start=ys.find(y=>y>=born+8)||0; // a career never starts before childhood
+  const end=yearOf(wd?.ended||wd?.workEnd||wd?.died)||0;
+  d.tl={list,albums:list.filter(r=>r.type==='album'),start,end,latest:ys.at(-1)||0,born,human,first};
+  return d.tl;
+}
+const songYear=(d,t)=>{const a=d.albs.find(x=>x.id===t.alb),ys=[yearOf(a?.date),yearOf(d.tl?.first.get(normT(t.title)))].filter(Boolean);return ys.length?Math.min(...ys):0};
+
 async function wikiBio(title){
   if(!title)return null;
   return cachedVal('ax:wp:'+title,WEEK,async()=>{const j=await getJSON('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title));
@@ -161,13 +197,14 @@ async function loadArtist(k,name,here){
     step(async()=>{const knownId=MBMAP.get(k);d.mb=await resolveArtist(k,name);
       if(d.mb&&!knownId&&d.mb.name&&normA(d.mb.name)!==k){MBMAP.delete(k);d.mb=null} // never show another artist's story
       if(!d.mb?.mbid)return;
-      const [wd,lb]=await Promise.all([wikiArtist(d.mb.mbid).catch(()=>null),lbArtistRecs(d.mb.mbid).catch(()=>[])]);d.wd=wd;d.lb=lb;
+      const [wd,lb,rg]=await Promise.all([wikiArtist(d.mb.mbid).catch(()=>null),lbArtistRecs(d.mb.mbid).catch(()=>[]),mbReleaseGroups(d.mb.mbid).catch(()=>[])]);d.wd=wd;d.lb=lb;d.rg=rg;
       if(wd?.title)d.bio=await wikiBio(wd.title).catch(()=>null)}),
   ]);
   if(!still())return;
-  // the 4 most-loved studio albums, for deep cuts and album facts
-  const studio=d.albs.filter(a=>a.type==='album').sort((a,b)=>b.fans-a.fans).slice(0,4);
-  for(const a of studio){try{d.albDetail.set(a.id,await dzAlbum(a.id))}catch(e){}}
+  buildTimeline(d);d.base=true;paintArtist(k,name,here); // facts, bio and similar artists show now; album details fill in after
+  // the 4 most-loved studio albums, for deep cuts and album facts (fetched together)
+  const studio=d.albs.filter(a=>a.type==='album'&&!NOT_ORIGINAL.test(a.title)).sort((a,b)=>b.fans-a.fans).slice(0,4);
+  await Promise.all(studio.map(a=>dzAlbum(a.id).then(x=>d.albDetail.set(a.id,x)).catch(()=>{})));
   d.ready=true;if(still())paintArtist(k,name,here);
 }
 
@@ -178,22 +215,22 @@ function paintArtist(k,name,here){
   const h1=$('.ax-id h1');if(h1&&dz?.name&&!o&&h1.textContent!==dz.name)h1.textContent=dz.name;
   if(dz?.pic){const pic=$('#axPic');if(pic&&!pic.dataset.set){pic.dataset.set=1;pic.innerHTML=`<span class="art xl round has" style="background-image:url('${esc(dz.pic)}')"></span>`}
     const hero=$('.ax-hero');if(hero&&!hero.style.getPropertyValue('--ax-img'))hero.style.setProperty('--ax-img',`url("${dz.pic}")`)}
-  const start=wd?.inception||wd?.born?yearOf(wd.inception||wd.born):+(d.mb?.begin||0);
+  const tl=buildTimeline(d),start=tl.start,end=tl.end;
   const where=wd?.place||d.mb?.country||'',type=wd?.human?'Solo artist':d.mb?.type==='Group'||wd?.members?.length?'Band':d.mb?.type||'';
   const genres=(wd?.genres?.length?wd.genres:d.mb?.tags||[]).slice(0,3);
-  const meta=[type,where&&(wd?.human?'from ':'formed in ')+where,start&&(wd?.ended?`${start}–${yearOf(wd.ended)}`:`since ${start}`)].filter(Boolean);
+  const meta=[type,where&&(wd?.human?'from ':'formed in ')+where,start&&(end?`${start}–${end}`:`since ${start}`)].filter(Boolean);
   const mEl=$('#axMeta');if(mEl&&(d.ready||meta.length))mEl.innerHTML=meta.length?esc(meta.join(' · ').replace(/^./,c=>c.toUpperCase())):'';
-  const albums=d.albs.filter(a=>a.type==='album'),eps=d.albs.filter(a=>a.type==='ep'),singles=d.albs.filter(a=>a.type==='single');
-  const chips=[dz?.fans?`<span><b>${fmtK(dz.fans)}</b> fans</span>`:'',albums.length?`<span><b>${albums.length}</b> album${albums.length===1?'':'s'}</span>`:'',start?`<span><b>${new Date().getFullYear()-start}</b> yrs of music</span>`:'',...genres.map(g=>`<span class="g">${esc(g)}</span>`)].filter(Boolean);
+  const pick=t=>tl.list.length?tl.list.filter(r=>r.type===t):d.albs.filter(a=>a.type===t),albums=pick('album'),eps=pick('ep'),singles=pick('single');
+  const chips=[dz?.fans?`<span><b>${fmtK(dz.fans)}</b> fans</span>`:'',albums.length?`<span><b>${albums.length}</b> album${albums.length===1?'':'s'}</span>`:'',start?`<span><b>${Math.max(1,(end||new Date().getFullYear())-start)}</b> yrs of music</span>`:'',...genres.map(g=>`<span class="g">${esc(g)}</span>`)].filter(Boolean);
   const cEl=$('#axChips');if(cEl)cEl.innerHTML=chips.join('');
   const st=$('#axStart');
-  if(st&&d.top.length){const first=d.top.find(t=>!mine.has(normT(t.title))),fav=[...albums].sort((a,b)=>b.fans-a.fans)[0];
+  if(st&&d.top.length){const first=d.top.find(t=>!mine.has(normT(t.title))),fav=d.albs.filter(a=>a.type==='album'&&!NOT_ORIGINAL.test(a.title)).sort((a,b)=>b.fans-a.fans)[0];
     if(first||fav){st.hidden=false;st.innerHTML=`<b class="ax-start-h">${o?'Haven\'t heard yet':'Start here'}</b>
       ${first?`<div class="ax-start-i">${prevBtn(first.prev,first.title)}<div><small>${o?'Their biggest song you\'ve never played':'Their biggest song'}</small><b>${esc(first.title)}</b></div>${bmBtn(name,first.title,first.albT,'','Artist page')}</div>`:''}
       ${fav?`<div class="ax-start-i">${dzCover(fav.cover,'sm')}<div><small>Most-loved album</small><b>${esc(fav.title)}</b><small>${yearOf(fav.date)||''}</small></div></div>`:''}`}}
   /* story */
   const bio=$('#axBio');
-  if(bio&&(d.bio||d.ready)){
+  if(bio&&(d.bio||d.base||d.ready)){
     const facts=[wd?.birthName&&wd.human&&normA(wd.birthName)!==normA(name)?['Born as',wd.birthName]:null,wd?.born&&wd.human?['Born',longD(wd.born)+(wd.place?' · '+wd.place:'')]:null,
       wd?.inception&&!wd.human?['Formed',yearOf(wd.inception)+(wd.place?' · '+wd.place:'')]:null,wd?.ended?['Split',String(yearOf(wd.ended))]:null,
       wd?.members?.length?['Members',wd.members.join(', ')]:null,wd?.instruments?.length?['Plays',wd.instruments.join(', ')]:null,
@@ -203,16 +240,16 @@ function paintArtist(k,name,here){
       ${facts.length?`<dl class="ax-dl">${facts.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:''}</div>`;
   }
   /* facts */
-  const fEl=$('#axFacts');if(fEl&&d.ready){const fs=artistFacts(k,name,d,mine);
+  const fEl=$('#axFacts');if(fEl&&(d.base||d.ready)){const fs=artistFacts(k,name,d,mine);
     fEl.innerHTML=fs.length?fs.map((f,i)=>`<div class="fact" style="--i:${i}"><span class="fact-n">${String(i+1).padStart(2,'0')}</span><b>${f.big}</b><p>${f.text}</p></div>`).join(''):'<p class="note">Not enough data on this artist for fun facts yet.</p>'}
   /* hits */
   const hEl=$('#axHits');
   if(hEl&&(d.top.length||d.ready)){
-    const yr=new Map(d.albs.map(a=>[a.id,yearOf(a.date)])),max=d.top[0]?.rank||1;
+    const max=d.top[0]?.rank||1;
     const list=d.top.slice(0,AX.hits);
     hEl.innerHTML=list.length?`<ol class="rows hits">${list.map((t,i)=>`<li class="hit">
       <span class="rk">${i+1}</span>${dzCover(t.cover,'sm')}${prevBtn(t.prev,t.title)}
-      <div class="nm"><b>${esc(t.title)}${t.exp?' <span class="ex" title="Explicit">E</span>':''}</b><small>${esc(t.albT)}${yr.get(t.alb)?' · '+yr.get(t.alb):''} · ${mmss(t.dur)}</small><div class="pop"><i style="width:${Math.max(4,Math.sqrt(t.rank/max)*100)}%"></i></div></div>
+      <div class="nm"><b>${esc(t.title)}${t.exp?' <span class="ex" title="Explicit">E</span>':''}</b><small>${esc(t.albT)}${songYear(d,t)?' · '+songYear(d,t):''} · ${mmss(t.dur)}</small><div class="pop"><i style="width:${Math.max(4,Math.sqrt(t.rank/max)*100)}%"></i></div></div>
       <span class="hit-r">${heardPill(mine,t.title)}<span class="hit-a">${openPair(name,t.title)}${bmBtn(name,t.title,t.albT,'','Greatest hits')}</span></span></li>`).join('')}</ol>
       ${d.top.length>AX.hits?`<p class="hmore"><button class="sm" id="axMoreHits">Show top ${Math.min(50,AX.hits+15)}</button></p>`:''}`:'<p class="note">Couldn\'t find this artist\'s catalog on Deezer.</p>';
     const mh=$('#axMoreHits');if(mh)mh.onclick=()=>{AX.hits=Math.min(50,AX.hits+15);paintArtist(k,name,here)};
@@ -227,7 +264,7 @@ function paintArtist(k,name,here){
   /* catalog */
   paintCatalog(k,name,here,mine);
   /* sounds like */
-  const sEl=$('#axLikeBox');if(sEl&&d.ready){
+  const sEl=$('#axLikeBox');if(sEl&&(d.base||d.ready)){
     const seen=new Set([k]),list=[];for(const r of d.rel){const rk=normA(r.name);if(seen.has(rk))continue;seen.add(rk);list.push(r)}
     sEl.innerHTML=list.length?`<div class="like-grid">${list.slice(0,12).map(r=>{const rk=normA(r.name),me=IDX?.art.get(rk);
       return `<a class="like" href="${me?artistHref(rk):artistHrefName(r.name)}">${r.pic?`<span class="art md round has" style="background-image:url('${esc(r.pic)}')"></span>`:artTile('a',r.name,'','md',true)}<b>${esc(r.name)}</b><small>${me?fmtN(me.n)+' plays by you':'<span class="pill new">new to you</span>'}</small></a>`}).join('')}</div>`:'<p class="note">No similar artists found.</p>';
@@ -261,28 +298,28 @@ function underrated(d,mine){
   cuts.sort((x,y)=>(x.second?1:0)-(y.second?1:0)||y.t.rank-x.t.rank);
   for(const c of cuts){if(out.length>=8)break;const key=normT(c.t.title);if(have.has(key))continue;have.add(key);
     out.push({title:c.t.title,albT:c.a.title,cover:c.t.cover||c.a.cover,prev:c.t.prev,
-      why:`Track ${c.i} of ${c.of} on <i>${esc(c.a.title)}</i> (${yearOf(c.a.date)}), never made their top 50${c.t.dur>=360?` · a ${mmss(c.t.dur)} journey`:''}`})}
+      why:`Track ${c.i} of ${c.of} on <i>${esc(c.a.title)}</i> (${yearOf(d.tl?.first.get(normT(c.a.title))||c.a.date)}), never made their top 50${c.t.dur>=360?` · a ${mmss(c.t.dur)} journey`:''}`})}
   return out;
 }
 
 function artistFacts(k,name,d,mine){
   const F=[],wd=d.wd,now=new Date().getFullYear(),add=(big,text)=>F.push({big,text});
-  const albums=d.albs.filter(a=>a.type==='album').sort((a,b)=>a.date.localeCompare(b.date));
-  const all=d.albs.filter(a=>a.type!=='compile'&&a.date);
-  const start=yearOf(wd?.inception||wd?.born)||+(d.mb?.begin||0);
-  if(albums.length){const deb=albums[0];add(String(yearOf(deb.date)),`Debut album <i>${esc(deb.title)}</i> came out ${now-yearOf(deb.date)>1?`${now-yearOf(deb.date)} years ago`:'just recently'}.`)}
+  const tl=d.tl||buildTimeline(d),albums=tl.albums,all=tl.list,start=tl.start,end=tl.end;
+  if(albums.length){const deb=albums[0],y=yearOf(deb.date),ago=now-y;
+    const age=tl.human&&tl.born?y-tl.born:0;
+    add(String(y),`Debut album <i>${esc(deb.title)}</i> came out ${ago>1?`${ago} years ago`:ago===1?'last year':'this year'}${age>=12&&age<=70?`, when ${esc(name)} was ${age}`:''}.`)}
   if(albums.length>=3){let gap=null;for(let i=1;i<albums.length;i++){const g=(Date.parse(albums[i].date)-Date.parse(albums[i-1].date))/YEAR;if(!gap||g>gap.g)gap={g,a:albums[i-1],b:albums[i]}}
-    if(gap&&gap.g>=2)add(`${Math.round(gap.g)} yrs`,`The longest wait between albums: <i>${esc(gap.a.title)}</i> to <i>${esc(gap.b.title)}</i>.`)}
-  if(all.length>=5){const by=new Map();for(const a of all){const y=yearOf(a.date);by.set(y,(by.get(y)||0)+1)}const [y,n]=[...by].sort((a,b)=>b[1]-a[1])[0];
-    if(n>=3)add(String(y),`Their busiest year: ${n} releases in 12 months.`)}
+    if(gap&&gap.g>=2)add(`${Math.round(gap.g)} yrs`,`The longest wait between albums: <i>${esc(gap.a.title)}</i> (${yearOf(gap.a.date)}) to <i>${esc(gap.b.title)}</i> (${yearOf(gap.b.date)}).`)}
+  if(all.length>=5){const by=new Map();for(const r of all){const y=yearOf(r.date);by.set(y,(by.get(y)||0)+1)}const [y,n]=[...by].sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0];
+    if(n>=3)add(String(y),`Their busiest year: ${n} releases (albums, EPs and singles).`)}
   const hit=d.top[0];
-  if(hit){const al=d.albs.find(a=>a.id===hit.alb),y=yearOf(al?.date),latest=albums.at(-1);
-    if(y&&latest&&al?.id===latest.id)add('Fresh',`Their most-played song, “${esc(hit.title)}”, is from their latest album. Still peaking.`);
+  if(hit){const y=songYear(d,hit),latest=albums.at(-1);
+    if(y&&latest&&normT(hit.albT)===normT(latest.title)&&now-y<=3)add('Fresh',`Their most-played song, “${esc(hit.title)}”, is from their latest album. Still peaking.`);
     else if(y&&now-y>=8)add(`${now-y} yrs`,`Their most-played song, “${esc(hit.title)}”, is ${now-y} years old and still their biggest.`);
     else if(y)add(String(y),`“${esc(hit.title)}” (${y}) is their most-played song right now.`)}
   if(d.top.length>=10){const c=new Map();for(const t of d.top.slice(0,10))c.set(t.albT,(c.get(t.albT)||0)+1);const [al,n]=[...c].sort((a,b)=>b[1]-a[1])[0];
     if(n>=4)add(`${n} of 10`,`of their top 10 songs come from <i>${esc(al)}</i>.`);
-    else{const decs=new Set(d.top.slice(0,10).map(t=>Math.floor(yearOf(d.albs.find(a=>a.id===t.alb)?.date)/10)).filter(Boolean));if(decs.size>=3)add(`${decs.size} decades`,`Their top 10 spans ${decs.size} different decades.`)}}
+    else{const decs=new Set(d.top.slice(0,10).map(t=>Math.floor(songYear(d,t)/10)).filter(Boolean));if(decs.size>=3)add(`${decs.size} decades`,`Their top 10 spans ${decs.size} different decades.`)}}
   const tracks=[...d.top,...[...d.albDetail.values()].flatMap(a=>a.tracks)].filter(t=>t.dur);
   if(tracks.length>=10){const long=tracks.reduce((m,t)=>t.dur>m.dur?t:m),short=tracks.filter(t=>!isInterlude(t)).reduce((m,t)=>t.dur<m.dur?t:m,tracks[0]);
     if(long.dur>=360)add(mmss(long.dur),`Their epic: “${esc(long.title)}”. Shortest full song: “${esc(short.title)}” at ${mmss(short.dur)}.`);
@@ -290,9 +327,11 @@ function artistFacts(k,name,d,mine){
   if(d.top.length>=20){const ex=d.top.slice(0,25).filter(t=>t.exp).length;if(ex===0)add('Clean','Not one of their top 25 songs is marked explicit.');else if(ex>=15)add(`${ex}/25`,'of their top songs carry an explicit tag.')}
   if(d.dz?.fans>=1000)add(fmtK(d.dz.fans),`fans follow ${esc(name)} on Deezer alone.`);
   if(wd?.awards>=3)add(String(wd.awards),`awards on record${wd.noms?`, plus ${wd.noms} more nominations`:''}.`);
-  if(wd?.members?.length>=2)add(`${wd.members.length}`,`members on record: ${esc(wd.members.slice(0,5).join(', '))}${wd.members.length>5?' and more':''}.`);
+  if(!tl.human&&wd?.members?.length>=2)add(`${wd.members.length}`,`members over the years, including ${esc(wd.members.slice(0,4).join(', '))}${wd.members.length>4?' and more':''}.`);
   if(wd?.labels?.length>=2)add(`${wd.labels.length} labels`,`have released their music, including ${esc(wd.labels.slice(0,2).join(' and '))}.`);
-  if(start&&!wd?.ended&&now-start>=15)add(`${now-start} yrs`,'and still going.');
+  if(start&&!end&&tl.latest>=now-2&&now-start>=10)add(`${now-start} yrs`,`of releasing music, and still going: their latest came out in ${tl.latest}.`);
+  else if(start&&end&&end>start)add(`${end-start} yrs`,`of music, from ${start} to ${end}.`);
+  else if(tl.latest&&tl.latest<=now-5&&!end)add(String(tl.latest),`was their last new release. ${now-tl.latest} years and counting.`);
   // you
   const o=IDX?.art.get(k);
   if(o){
@@ -315,7 +354,7 @@ function paintDisc(k,name,here,mine){
   const d=AX.d,el=$('#axDisc');if(!el||!d)return;
   if(!d.albs.length){if(d.ready)el.innerHTML='<p class="note">No releases found.</p>';return}
   const cnt={album:0,ep:0,single:0,compile:0};for(const a of d.albs)cnt[a.type]=(cnt[a.type]||0)+1;
-  const n=$('#axDiscN');if(n)n.textContent=[cnt.album&&cnt.album+' albums',cnt.ep&&cnt.ep+' EPs',cnt.single&&cnt.single+' singles'].filter(Boolean).join(' · ');
+  const n=$('#axDiscN');if(n)n.textContent=[cnt.album&&cnt.album+(cnt.album===1?' album':' albums'),cnt.ep&&cnt.ep+(cnt.ep===1?' EP':' EPs'),cnt.single&&cnt.single+(cnt.single===1?' single':' singles')].filter(Boolean).join(' · ');
   if(!cnt[AX.disc]&&AX.disc!=='all')AX.disc=cnt.album?'album':cnt.ep?'ep':'single';
   const list=d.albs.filter(a=>AX.disc==='all'||a.type===AX.disc).sort((a,b)=>b.date.localeCompare(a.date));
   const studio=d.albs.filter(a=>a.type==='album').sort((a,b)=>a.date.localeCompare(b.date));
@@ -340,12 +379,14 @@ async function openAlbum(k,name,here,mine){
   if(AX.open!==id||location.hash!==here)return;
   const tr=a.tracks,max=Math.max(1,...tr.map(t=>t.rank));
   const real=tr.filter(t=>!isInterlude(t)),fav=[...real].sort((x,y)=>y.rank-x.rank)[0],gem=real.length>=5?[...real].sort((x,y)=>x.rank-y.rank)[0]:null;
-  const studio=d.albs.filter(x=>x.type==='album').sort((x,y)=>x.date.localeCompare(y.date)),pos=studio.findIndex(x=>x.id===id);
+  const tl=d.tl||buildTimeline(d),orig=tl.first.get(normT(a.title)),rdate=orig&&(!a.date||orig<a.date)?orig:a.date; // original release, not a reissue
+  const studio=tl.albums,pos=a.type==='album'&&!NOT_ORIGINAL.test(a.title)?studio.findIndex(x=>normT(x.title)===normT(a.title)):-1;
+  const exact=rdate&&rdate.slice(5)!=='01-01'; // a year-only date isn't given a weekday
   const heard=tr.filter(t=>mine.has(normT(t.title))).length,plays=tr.reduce((s,t)=>s+(mine.get(normT(t.title))?.n||0),0);
   const long=tr.reduce((m,t)=>t.dur>m.dur?t:m,tr[0]||{dur:0});
   const facts=[
-    a.date?`Released ${esc(new Date(a.date+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))}`:'',
-    pos>=0?`Their ${ord(pos+1)} studio album${pos>0&&studio[0]?.date?`, ${yearOf(a.date)-yearOf(studio[0].date)} years after the debut`:''}`:'',
+    rdate?`Released ${esc(exact?new Date(rdate+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}):String(yearOf(rdate)))}${orig&&a.date&&yearOf(a.date)>yearOf(orig)?` (this edition ${yearOf(a.date)})`:''}`:'',
+    pos>=0?`Their ${ord(pos+1)} studio album${pos>0&&studio[0]?.date&&yearOf(rdate)>yearOf(studio[0].date)?`, ${yearOf(rdate)-yearOf(studio[0].date)} years after the debut`:''}`:'',
     a.label?`On ${esc(a.label)}`:'',
     tr.length?`${tr.length} track${tr.length===1?'':'s'} · ${Math.round(a.dur/60)} min${tr.length>=4?` · longest is “${esc(long.title)}” (${mmss(long.dur)})`:''}`:'',
     fav&&tr.length>2?`Fan favourite: <b>“${esc(fav.title)}”</b>`:'',

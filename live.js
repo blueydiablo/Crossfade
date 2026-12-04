@@ -12,7 +12,9 @@ const nowKey=n=>n?normA(n.a)+'|'+normT(n.k):'';
 
 async function livePoll(){
   if(!navigator.onLine){LIVE.err='';return} // the Offline pill says it; we resume on reconnect
-  if(LIVE.polling)return;LIVE.polling=true;LIVE.tick++;
+  if(LIVE.polling&&Date.now()-LIVE.pollAt<30000)return; // a stuck check is abandoned after 30s
+  LIVE.polling=true;LIVE.pollAt=Date.now();LIVE.tick++;
+  if(USER&&PROFILE&&(!HUB.channel||(HUB.channel.state&&HUB.channel.state!=='joined'&&HUB.channel.state!=='joining'))){stopRealtime();startRealtime()}
   try{
     let now=null;
     if(USER&&PROFILE){pokeSpotify();await loadServerNow().catch(()=>{});now=freshServerNow();if(Date.now()-HUB.lastPull>120000){const n=await pullServerListens().catch(()=>0);if(n){rebuild();if(['now','overview'].includes(curView()))render()}}}
@@ -99,7 +101,8 @@ function samplePalette(u){
     const far=(t,u)=>Math.min(Math.abs(t.i-u.i),12-Math.abs(t.i-u.i));
     const b3=top.find(t=>t!==b2&&far(t,top[0])>=2&&far(t,b2)>=2)||top.find(t=>t!==top[0]&&t!==b2);
     const r=document.documentElement.style;r.setProperty('--live',a);r.setProperty('--live2',col(b2));
-    r.setProperty('--live3',b3?col(b3):a.replace(/(\d+)%\)$/,(m,l)=>Math.max(40,l-22)+'%)'));document.documentElement.classList.add('has-live');
+    const c3=b3?col(b3):a.replace(/(\d+)%\)$/,(m,l)=>Math.max(40,l-22)+'%)');
+    r.setProperty('--live3',c3);document.documentElement.classList.add('has-live');
   }catch(e){/* image not shareable: keep the vibe colours */}};
   img.src=u;
 }

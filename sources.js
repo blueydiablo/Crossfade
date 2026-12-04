@@ -13,7 +13,8 @@ async function getJSON(url,{gate,headers={},method='GET',body=null,cacheFor=0,tr
   for(let i=0;i<tries;i++){
     if(gate)await gate();
     let r;
-    try{r=await fetch(url,{method,headers:body?{'Content-Type':'application/json',...headers}:headers,body})}
+    try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),15000);
+      try{r=await fetch(url,{method,headers:body?{'Content-Type':'application/json',...headers}:headers,body,signal:c.signal})}finally{clearTimeout(tm)}}
     catch(e){lastErr=new HttpError(0,'Network error reaching '+new URL(url).host);await sleep(1200*(i+1));continue}
     if(r.status===429||r.status===503||r.status===502){lastErr=new HttpError(r.status,'Busy: '+new URL(url).host);await sleep(2500*(i+1));continue}
     let j=null;try{j=await r.json()}catch(e){}
