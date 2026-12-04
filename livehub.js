@@ -96,7 +96,7 @@ async function finishSpotify(){ // runs on load when Spotify sends us back with 
 async function loadSpotifyStatus(){const {data}=await SB.rpc('spotify_status');HUB.spotify=data?.[0]||null;prefs.spotifyLinked=!!HUB.spotify;return HUB.spotify}
 async function unlinkSpotify(){const {error}=await SB.rpc('unlink_spotify');if(error)throw error;HUB.spotify=null;prefs.spotifyLinked=false;await savePrefs()}
 async function pokeSpotify(force){
-  if(!USER||!(prefs.spotifyLinked||prefs.appleLinked))return;if(!force&&Date.now()-HUB.pokeAt<20000)return;HUB.pokeAt=Date.now();
+  if(!USER||!(prefs.spotifyLinked||prefs.appleLinked||prefs.lbUser))return;if(!force&&Date.now()-HUB.pokeAt<20000)return;HUB.pokeAt=Date.now();
   try{await fetch(FN_BASE+'/spotify-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:USER.id})})}catch(e){}
 }
 
@@ -137,10 +137,20 @@ async function connectApple(){
 async function loadAppleStatus(){const {data,error}=await SB.rpc('apple_status');if(error)throw error;HUB.apple=data?.[0]||null;prefs.appleLinked=!!HUB.apple;return HUB.apple}
 async function unlinkApple(){const {error}=await SB.rpc('unlink_apple');if(error)throw error;HUB.apple=null;prefs.appleLinked=false;await savePrefs();try{await HUB.mk?.unauthorize()}catch(e){}}
 
+/* ---------- Apple Music: let Crossfade's server watch ListenBrainz "playing now" ---------- */
+// The server saves each finished song itself, so plays are kept even if the phone app never sends them as finished.
+async function syncLbWatchSetting(){
+  if(!USER||!PROFILE)return;const u=(prefs.lbUser||'').trim();
+  if(HUB.lbWatched===u)return;
+  const {error}=await SB.rpc('set_lb_watch',{p_lb_user:u});
+  if(error){console.warn('lb watch',error.message);HUB.lbWatchErr=error.message;return}
+  HUB.lbWatched=u;HUB.lbWatchErr='';
+}
+
 /* ---------- start/stop with sign-in ---------- */
 async function startHub(){
   if(!USER||!PROFILE)return;
-  try{await loadServerNow();const n=await pullServerListens();if(n)rebuild();startRealtime();applyLiveNow();loadSpotifyStatus().catch(()=>{});if(CFG.appleDirect)loadAppleStatus().catch(()=>{});if(n)render()}catch(e){console.warn('hub',e)}
+  try{await loadServerNow();const n=await pullServerListens();if(n)rebuild();startRealtime();applyLiveNow();loadSpotifyStatus().catch(()=>{});syncLbWatchSetting().catch(()=>{});if(CFG.appleDirect)loadAppleStatus().catch(()=>{});if(n)render()}catch(e){console.warn('hub',e)}
 }
 
 /* ---------- Connections screen ---------- */
@@ -171,6 +181,7 @@ function appleFsCard(lbLast){return `<div class="card conn"><div class="conn-h">
         <li><b>Enter your ListenBrainz username here:</b></li></ol>
       <div class="inline" style="max-width:460px"><input id="cLb" placeholder="ListenBrainz username" autocapitalize="off" value="${esc(prefs.lbUser||'')}"><button class="sm on" id="cLbSave">Save</button></div>
       <p class="note">${lbLast?`<span class="pill ok">Receiving · last play ${esc(ago(lbLast))}</span> `:''}Keep your token private; it works like a password for your ListenBrainz account.</p>
+      <p class="note">Crossfade also watches your ListenBrainz “playing now” every minute and saves each song you listen to for a minute or more, even if FastScrobbler never sends it as finished. So your history fills in as long as “playing now” shows up.</p>
       <details class="adv"><summary>Tips for reliable tracking</summary><ul class="steps">
         <li>You don't need to keep FastScrobbler open. It works in the background and catches up on missed plays later.</li>
         <li>Don't swipe FastScrobbler away in the app switcher; that stops it until you open it again.</li>
@@ -206,7 +217,7 @@ function viewConnect(){
   const mk=$('#mkTok');if(mk)mk.onclick=async()=>{mk.disabled=true;try{await createToken('Crossfade link')}catch(e){toast(e.message)}render();const d=$('details.adv');if(d)d.open=true};
   const rt=$('#rotTok');if(rt)rt.onclick=async()=>{if(!rt.dataset.sure){rt.dataset.sure=1;rt.textContent='Tap again: old links stop working';return}
     const old=HUB.tokens.map(t=>t.token);await createToken('Crossfade link');for(const t of old)await revokeToken(t);render();const d=$('details.adv');if(d)d.open=true};
-  const ls=$('#cLbSave');if(ls)ls.onclick=async()=>{prefs.lbUser=$('#cLb').value.trim();await savePrefs();startLive();toast('Saved');render()};
+  const ls=$('#cLbSave');if(ls)ls.onclick=async()=>{prefs.lbUser=$('#cLb').value.trim();await savePrefs();HUB.lbWatched=undefined;await syncLbWatchSetting().catch(()=>{});try{if(prefs.share!==false&&P.length)await pushSummary()}catch(e){}startLive();toast(HUB.lbWatchErr?'Saved on this device, but the server didn\'t get it: '+HUB.lbWatchErr:'Saved. Crossfade is now watching your Apple Music plays.');render()};
     if(signed&&!HUB._stLoaded){HUB._stLoaded=1;Promise.allSettled([loadSpotifyStatus(),...(CFG.appleDirect?[loadAppleStatus()]:[])]).then(()=>{if(curView()==='connect')render()})}
 }
 

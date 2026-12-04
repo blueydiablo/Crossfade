@@ -1,6 +1,6 @@
 // Crossfade service worker: network-first for the app's own files (so updates land right away),
 // cached copy when offline. API calls to music databases are never cached here.
-const V='crossfade-v18';
+const V='crossfade-v20';
 const SHELL=['./','index.html','app.css','core.js','sources.js','art.js','theme.js','views.js','pages.js','story.js','onboard.js','config.js','supabase.js','account.js','friends.js','live.js','livehub.js','now.js','discover.js','data.js','main.js',
   'jszip.min.js','papaparse.min.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});

@@ -35,7 +35,7 @@ async function livePoll(){
   finally{LIVE.polling=false}
 }
 function startLive(){
-  stopLive();if(!prefs.lbUser&&!USER)return;
+  stopLive();syncLbWatchSetting().catch(()=>{});if(!prefs.lbUser&&!USER)return;
   const go=()=>{if(document.visibilityState==='visible')livePoll()};
   go();LIVE.timer=setInterval(go,15000);
 }
