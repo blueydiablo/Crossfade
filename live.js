@@ -65,11 +65,11 @@ setInterval(()=>{if(LIVE.now&&curView()==='now')paintLiveTicks()},1000);
 
 /* ---------- ambient art + palette ---------- */
 let AMB={key:'',url:''};
-async function setAmbient(kind,artist,second){
+async function setAmbient(kind,artist,second,track){
   if(prefs.liquid===false){clearAmbient();return}
   const key=kind+'|'+artist+'|'+second;if(AMB.key===key)return;AMB.key=key;
   let u=await artUrl(kind,artist,second).catch(()=>null);
-  if(!u&&kind!=='a')u=await artUrl('a',artist,'').catch(()=>null);
+  if(!u&&kind==='al'&&track)u=await artUrl('t',artist,track).catch(()=>null);
   if(AMB.key!==key)return;
   const wrap=$('#ambient');if(!wrap)return;
   if(!u){clearAmbient();return}
@@ -83,29 +83,47 @@ function clearAmbient(){AMB={key:'',url:''};const w=$('#ambient');if(w)[...w.chi
 function setAmbientFromNow(){
   const n=LIVE.now||LIVE.last||(P.length?{a:P.at(-1).a,k:P.at(-1).k,b:P.at(-1).b}:null);
   if(!n||!n.a){clearAmbient();return}
-  if(n.b)setAmbient('al',n.a,n.b);else setAmbient('t',n.a,n.k);
+  if(n.b)setAmbient('al',n.a,n.b,n.k);else setAmbient('t',n.a,n.k);
 }
-function resetPalette(){const r=document.documentElement.style;r.removeProperty('--live');r.removeProperty('--live2');r.removeProperty('--live3');document.documentElement.classList.remove('has-live')}
+// Colours for the page, read from the playing cover. Three colours, all from the cover:
+// its main colour, a second real colour only if the cover truly has one, otherwise lighter and deeper
+// shades of the main one. Black-and-white covers get greys. A cover that can't be read gets soft neutrals,
+// never stand-in colours that aren't in the art.
+const PAL_NEUTRAL=['hsl(220 8% 74%)','hsl(220 6% 52%)','hsl(220 10% 34%)'];
+function setPalette(c,on=true){const r=document.documentElement.style;r.setProperty('--live',c[0]);r.setProperty('--live2',c[1]);r.setProperty('--live3',c[2]);
+  document.documentElement.classList.toggle('has-live',on)}
+function resetPalette(){setPalette(PAL_NEUTRAL,false)}
 function samplePalette(u){
   const img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';
+  img.onerror=()=>resetPalette();
   img.onload=()=>{try{
-    const c=document.createElement('canvas');c.width=c.height=36;const x=c.getContext('2d');x.drawImage(img,0,0,36,36);
-    const d=x.getImageData(0,0,36,36).data,bins=Array.from({length:12},()=>({w:0,r:0,g:0,b:0}));
-    for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),s=mx?(mx-mn)/mx:0,v=mx/255;
-      if(v<.15)continue;let h=0;if(mx!==mn){h=mx===r?(g-b)/(mx-mn):mx===g?2+(b-r)/(mx-mn):4+(r-g)/(mx-mn);h=(h*60+360)%360}
-      const bin=bins[Math.floor(h/30)%12],wt=s*s*v+.02;bin.w+=wt;bin.r+=r*wt;bin.g+=g*wt;bin.b+=b*wt}
-    const top=bins.map((b,i)=>({...b,i})).filter(b=>b.w>0).sort((a,b)=>b.w-a.w);if(!top.length)return;
-    // a black-and-white or grey cover has no real colour: keep the vibe colours
-    {const t=top[0],rr=t.r/t.w,gg=t.g/t.w,bb=t.b/t.w,mx=Math.max(rr,gg,bb),mn=Math.min(rr,gg,bb);if(!mx||(mx-mn)/mx<.2){resetPalette();return}}
-    const col=b=>vivid(b.r/b.w,b.g/b.w,b.b/b.w),a=col(top[0]),b2=top.find(t=>Math.min(Math.abs(t.i-top[0].i),12-Math.abs(t.i-top[0].i))>=2)||top[1]||top[0];
-    const far=(t,u)=>Math.min(Math.abs(t.i-u.i),12-Math.abs(t.i-u.i));
-    const b3=top.find(t=>t!==b2&&far(t,top[0])>=2&&far(t,b2)>=2)||top.find(t=>t!==top[0]&&t!==b2);
-    const r=document.documentElement.style;r.setProperty('--live',a);r.setProperty('--live2',col(b2));
-    const c3=b3?col(b3):a.replace(/(\d+)%\)$/,(m,l)=>Math.max(40,l-22)+'%)');
-    r.setProperty('--live3',c3);document.documentElement.classList.add('has-live');
-  }catch(e){/* image not shareable: keep the vibe colours */}};
+    const N=48,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.drawImage(img,0,0,N,N);
+    const d=x.getImageData(0,0,N,N).data,bins=Array.from({length:12},()=>({w:0,r:0,g:0,b:0,n:0}));
+    let total=0,colourful=0,light=0,lw=0,lr=0,lg=0,lb=0;
+    for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),s=mx?(mx-mn)/mx:0,v=mx/255;total++;
+      if(s<.2||v<.18){if(v>.72){light++;lr+=r;lg+=g;lb+=b;lw++}continue} // whites, greys, blacks: not a colour
+      colourful++;let h=mx===r?(g-b)/(mx-mn):mx===g?2+(b-r)/(mx-mn):4+(r-g)/(mx-mn);h=(h*60+360)%360;
+      const bin=bins[Math.floor(h/30)%12],wt=s*s*v;bin.w+=wt;bin.n++;bin.r+=r*wt;bin.g+=g*wt;bin.b+=b*wt}
+    if(colourful/total<.06){setPalette(['hsl(0 0% 88%)','hsl(0 0% 60%)','hsl(0 0% 36%)'],false);return} // black-and-white cover: greys (buttons keep your vibe colour)
+    const top=bins.map((b,i)=>({...b,i})).filter(b=>b.w>0).sort((a,b)=>b.w-a.w),main=top[0];
+    const far=(a,b)=>Math.min(Math.abs(a.i-b.i),12-Math.abs(a.i-b.i));
+    // a second or third colour must really be on the cover: a decent share of the colourful pixels, not a speck
+    const real=t=>t.n>=colourful*.1&&t.w>=main.w*.2;
+    const sec=top.find(t=>t!==main&&far(t,main)>=2&&real(t));
+    const third=sec&&top.find(t=>t!==main&&t!==sec&&far(t,main)>=2&&far(t,sec)>=2&&real(t));
+    const hsl=b=>toHsl(b.r/b.w,b.g/b.w,b.b/b.w),m=hsl(main);
+    const fmt=([h,s,l])=>`hsl(${Math.round(h)} ${Math.round(s*100)}% ${Math.round(l*100)}%)`;
+    const lift=([h,s,l])=>[h,Math.max(.35,s),Math.max(.55,Math.min(.74,l))]; // readable on the dark page, same hue
+    const c1=lift(m);
+    const lightTint=light/total>.2?(([h,s,l])=>[h,Math.min(.35,s),.86])(toHsl(lr/lw,lg/lw,lb/lw).map((v,i)=>i===0&&!lw?m[0]:v)):null;
+    const c2=sec?lift(hsl(sec)):lightTint?[c1[0],Math.max(.25,Math.min(.45,c1[1])),.84]:[c1[0],c1[1],Math.min(.84,c1[2]+.14)];
+    const c3=third?lift(hsl(third)):[c1[0],Math.min(1,c1[1]+.1),Math.max(.36,c1[2]-.24)];
+    setPalette([c1,c2,c3].map(fmt));
+  }catch(e){resetPalette()}}; // image not shareable: soft neutrals, never made-up colours
   img.src=u;
 }
+function toHsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0,l=(mx+mn)/2;
+  if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return [h,s,l]}
 function vivid(r,g,b){ // keep the cover's own hue and saturation; only lift the lightness so it reads on black
   r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0,l=(mx+mn)/2;
   if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}

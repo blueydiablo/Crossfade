@@ -31,10 +31,11 @@ async function findArtistImage(name){
 async function findAlbumImage(artist,album){
   const j=await deezer('search/album?q='+encodeURIComponent(`artist:"${artist}" album:"${album}"`)+'&limit=5');
   const ka=normA(artist),kb=normT(album);
-  const list=j?.data||[],hit=list.find(x=>normA(x.artist?.name||'')===ka&&normT(x.title)===kb)||list.find(x=>normA(x.artist?.name||'')===ka);
+  const list=j?.data||[],same=x=>normA(x.artist?.name||'')===ka,t=x=>normT(x.title);
+  const hit=list.find(x=>same(x)&&t(x)===kb)||list.find(x=>same(x)&&kb.length>=4&&(t(x).startsWith(kb)||kb.startsWith(t(x))));
   if(hit&&dzOK(hit.cover_big))return hit.cover_big;
   try{const r=await itunes('term='+encodeURIComponent(artist+' '+album)+'&entity=album&limit=5');
-    const h=(r?.results||[]).find(x=>normA(x.artistName)===ka)||null;
+    const h=(r?.results||[]).find(x=>normA(x.artistName)===ka&&normT(x.collectionName||'')===kb)||null;
     if(h?.artworkUrl100)return h.artworkUrl100.replace('100x100bb','600x600bb');}catch(e){}
   return '';
 }
@@ -57,7 +58,7 @@ async function artUrl(kind,artist,second=''){return lookupArt(artKey(kind,artist
 async function artFor(el){return lookupArt(el.dataset.art,el.dataset.a||'',el.dataset.b||'')}
 async function lookupArt(key,a,b){
   if(ARTMEM.has(key))return ARTMEM.get(key);
-  const c=await kget('art:'+key);
+  const c=await kget('art2:'+key);
   if(c&&(c.u||Date.now()-c.t<30*DAY)){ARTMEM.set(key,c.u);return c.u}
   let u='';
   try{
@@ -65,7 +66,7 @@ async function lookupArt(key,a,b){
     else if(key.startsWith('al:'))u=CAA.get(albumKey(a,b))||await findAlbumImage(a,b);
     else if(key.startsWith('t:'))u=await findTrackImage(a,b);
   }catch(e){return null} // network trouble: don't cache, try again next time
-  ARTMEM.set(key,u);kset('art:'+key,{t:Date.now(),u});return u;
+  ARTMEM.set(key,u);kset('art2:'+key,{t:Date.now(),u});return u;
 }
 function paint(el,u){
   if(!u){el.classList.add('none');return}
