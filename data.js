@@ -31,7 +31,7 @@ function viewData(){
       <p class="chips"><button id="backup" ${P.length?'':'disabled'}>Download backup</button><button id="persist">Keep data on this device</button></p><p class="note" id="persistNote"></p></div>
     <div class="card"><h2>Settings</h2>
       <label class="f"><b>Count a play after <span id="msl">${prefs.minSec}</span> seconds</b><input type="range" id="min" min="0" max="90" step="5" value="${prefs.minSec}"><span>30s matches how Spotify and Apple count streams. Shorter plays are left out everywhere (scrobbles already follow their own rule).</span></label>
-      <label class="f" style="margin-top:16px"><b>Open songs in</b><select id="player"><option value="auto">Automatic (${esc(PLAYERS[(()=>{const k=prefs.player;prefs.player='auto';_player=null;const id=playerId();prefs.player=k;return id})()][0])})</option>${Object.entries(PLAYERS).map(([id,[n]])=>`<option value="${id}" ${prefs.player===id?'selected':''}>${esc(n)}</option>`).join('')}</select><span>Where “Open in…” buttons and song links take you.</span></label>
+      <label class="f" style="margin-top:16px"><b>Open other songs in</b><span class="note" style="display:block;margin:2px 0 6px">Songs you played open on the platform you played them on. This is for everything else, like recommendations.</span><select id="player"><option value="auto">Automatic (${esc(PLAYERS[(()=>{const k=prefs.player;prefs.player='auto';_player=null;const id=playerId();prefs.player=k;return id})()][0])})</option>${Object.entries(PLAYERS).map(([id,[n]])=>`<option value="${id}" ${prefs.player===id?'selected':''}>${esc(n)}</option>`).join('')}</select><span>Where “Open in…” buttons and song links take you.</span></label>
       <p style="margin-top:16px">${vibeChip()||'<a class="btn sm" href="#vibe">Choose a look</a>'}</p>
       <div class="chips" style="margin-top:12px"><a class="btn" href="#start">Setup guide</a><button id="demoBtn">Load demo data</button><button id="wipe">Erase everything</button></div>
       <p class="note" id="wipeQ" hidden>Erase all imported data, saved artists, keys and settings from this device? <button class="sm" id="wipeY">Yes, erase</button> <button class="sm" id="wipeN">Cancel</button></p>
@@ -52,7 +52,7 @@ function viewData(){
   $('#backup').onclick=async()=>{const n=await makeBackup();if(n)toast('Backup saved: '+n)};
   $('#persist').onclick=async()=>{let ok=false;try{ok=await navigator.storage?.persist?.()}catch(e){}
     $('#persistNote').textContent=ok?'This browser will keep your data unless you clear it yourself.':'The browser did not promise to keep it. On iPhone, add Crossfade to your Home Screen and keep a backup.'};
-  $('#min').oninput=e=>{prefs.minSec=+e.target.value;$('#msl').textContent=prefs.minSec};$('#min').onchange=()=>{savePrefs();rebuild();log('Play threshold set to '+prefs.minSec+'s.')};
+  $('#min').oninput=e=>{prefs.minSec=+e.target.value;$('#msl').textContent=prefs.minSec};$('#min').onchange=()=>{savePrefs();rebuild();syncMinPlay(true);log('Play threshold set to '+prefs.minSec+'s.')};
   $('#wipe').onclick=()=>$('#wipeQ').hidden=false;$('#wipeN').onclick=()=>$('#wipeQ').hidden=true;
   $('#wipeY').onclick=async()=>{await kclear();RAW=blank();META={demo:false,forcePush:true};prefs={...DEFAULT_PREFS,fixes:{},likes:[],nopes:[]};MBMAP.clear();MBINFO.clear();
     D={recs:null,tags:[],tagW:null,unheard:null,releases:null,mode:null,busy:false,err:'',phase:'',srcs:[]};rebuild();LOG.length=0;render()};

@@ -23,7 +23,11 @@ function playerId(){ // the person's choice, else the service they've used most 
   _player=Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||'apple';return _player;
 }
 const playerName=()=>PLAYERS[playerId()][0];
-const appleUrl=q=>PLAYERS[playerId()][1](q); // (kept name: every "open" link goes through here)
+const appleUrl=q=>PLAYERS[playerId()][1](q); // (kept name: links not tied to one play go through here)
+// A specific play opens on the platform it was played on; anything else falls back to the setting.
+const platOf=x=>{const v=String(x?.via||x?.v||'');if(/spotify/i.test(v)||x?.s==='S')return 'spotify';if(/apple/i.test(v)||x?.s==='A')return 'apple';return playerId()};
+const openUrlFor=(x,q)=>PLAYERS[platOf(x)][1](q);
+const openNameFor=x=>PLAYERS[platOf(x)][0];
 const msOf=p=>p.ms??p.d??EST;
 const blank=()=>({S:[],A:[],X:[],B:[]});
 

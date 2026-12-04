@@ -91,15 +91,17 @@ function samplePalette(u){
       if(v<.15)continue;let h=0;if(mx!==mn){h=mx===r?(g-b)/(mx-mn):mx===g?2+(b-r)/(mx-mn):4+(r-g)/(mx-mn);h=(h*60+360)%360}
       const bin=bins[Math.floor(h/30)%12],wt=s*s*v+.02;bin.w+=wt;bin.r+=r*wt;bin.g+=g*wt;bin.b+=b*wt}
     const top=bins.map((b,i)=>({...b,i})).filter(b=>b.w>0).sort((a,b)=>b.w-a.w);if(!top.length)return;
+    // a black-and-white or grey cover has no real colour: keep the vibe colours
+    {const t=top[0],rr=t.r/t.w,gg=t.g/t.w,bb=t.b/t.w,mx=Math.max(rr,gg,bb),mn=Math.min(rr,gg,bb);if(!mx||(mx-mn)/mx<.2){resetPalette();return}}
     const col=b=>vivid(b.r/b.w,b.g/b.w,b.b/b.w),a=col(top[0]),b2=top.find(t=>Math.min(Math.abs(t.i-top[0].i),12-Math.abs(t.i-top[0].i))>=2)||top[1]||top[0];
     const r=document.documentElement.style;r.setProperty('--live',a);r.setProperty('--live2',col(b2));document.documentElement.classList.add('has-live');
   }catch(e){/* image not shareable: keep the vibe colours */}};
   img.src=u;
 }
-function vivid(r,g,b){ // push a sampled colour into a usable accent: saturated, mid-light
+function vivid(r,g,b){ // keep the cover's own hue and saturation; only lift the lightness so it reads on black
   r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0,l=(mx+mn)/2;
   if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}
-  return `hsl(${Math.round(h)} ${Math.round(Math.max(.55,Math.min(.9,s+.15))*100)}% ${Math.round(Math.max(.5,Math.min(.66,l))*100)}%)`;
+  return `hsl(${Math.round(h)} ${Math.round(Math.max(.35,s)*100)}% ${Math.round(Math.max(.62,Math.min(.78,l))*100)}%)`;
 }
 
 /* ---------- mini player (shown on every screen except Now) ---------- */
@@ -107,7 +109,7 @@ function paintMini(){
   document.documentElement.classList.toggle('is-playing',!!LIVE.now);
   const el=$('#mini');if(!el)return;const n=LIVE.now;
   if(!n||curView()==='now'){el.hidden=true;document.body.classList.remove('has-mini');return}
-  el.hidden=false;document.body.classList.add('has-mini');el.innerHTML=`<a href="#now">${n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')}<span class="mi"><b>${esc(n.k)}</b><small>${esc(n.a)}</small></span><span class="eq" aria-label="Playing now"><i></i><i></i><i></i></span></a>`;
+  el.hidden=false;document.body.classList.add('has-mini');el.innerHTML=`<a href="#now" style="--plat:${({spotify:'var(--sp)',apple:'var(--am)'})[platOf(n)]||'var(--acc)'}">${n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')}<span class="mi"><b>${esc(n.k)}</b><small>${esc(n.a)}</small></span><span class="eq" aria-label="Playing now"><i></i><i></i><i></i></span></a>`;
   hydrateArt(el);
 }
 

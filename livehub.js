@@ -147,10 +147,18 @@ async function syncLbWatchSetting(){
   HUB.lbWatched=u;HUB.lbWatchErr='';
 }
 
+/* ---------- "count as a play" time, shared with the server (used for Spotify) ---------- */
+async function syncMinPlay(force){
+  if(!USER||!PROFILE)return;const v=+prefs.minSec||0;
+  if(!force&&HUB.minSent===v)return;
+  const {error}=await SB.rpc('set_min_play',{p_sec:v});
+  if(!error)HUB.minSent=v;else console.warn('min play',error.message);
+}
+
 /* ---------- start/stop with sign-in ---------- */
 async function startHub(){
   if(!USER||!PROFILE)return;
-  try{await loadServerNow();const n=await pullServerListens();if(n)rebuild();startRealtime();applyLiveNow();loadSpotifyStatus().catch(()=>{});syncLbWatchSetting().catch(()=>{});if(CFG.appleDirect)loadAppleStatus().catch(()=>{});if(n)render()}catch(e){console.warn('hub',e)}
+  try{await loadServerNow();const n=await pullServerListens();if(n)rebuild();startRealtime();applyLiveNow();loadSpotifyStatus().catch(()=>{});syncLbWatchSetting().catch(()=>{});syncMinPlay().catch(()=>{});if(CFG.appleDirect)loadAppleStatus().catch(()=>{});if(n)render()}catch(e){console.warn('hub',e)}
 }
 
 /* ---------- Connections screen ---------- */

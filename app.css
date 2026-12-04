@@ -290,7 +290,8 @@ details.adv summary{font-size:17px}details.adv[open] summary{margin-bottom:4px}
    This layer sits on top of everything above.
    ===================================================================== */
 :root,:root[data-theme]{color-scheme:dark;--mx:Anton,Impact,"Arial Narrow",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--fd:var(--mx);--fw:400;--r:0px;--paper:#f2f0ea;--paper-ink:#0b0b0c;--paper-mute:#55524b}
-html.has-live{--acc:var(--vacc);--acc2:var(--vacc2)} /* colours follow your vibe, not each cover */
+html.has-live{--acc:var(--vacc);--acc2:var(--vacc2)}
+html.has-live.is-playing{--acc:var(--live);--acc2:var(--live2)} /* while a song plays, colours come from its cover; otherwise from your vibe */
 body{font-family:Inter,system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5}
 body::before{background:radial-gradient(80% 50% at 0% 0%,color-mix(in srgb,var(--acc) 9%,transparent),transparent 70%)}
 #ambient i.on{opacity:.14}
@@ -374,3 +375,9 @@ nav a[aria-current=page]{background:var(--acc);color:#0b0b0c}
 .card.tracklist .row:nth-child(n+13){display:none}
 @media(max-width:760px){.card.tracklist .row:nth-child(n+9){display:none}}
 .tl-more{display:block;margin-top:12px;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--paper-ink)}
+
+/* platform colours: green for Spotify, red for Apple Music */
+:root{--sp:#1ed760;--am:#fa2d48}
+.np-meta .np-status{color:var(--plat)}.np-meta .eq i{background:var(--plat)}
+.np-meta .btn.on{background:var(--plat);border-color:var(--plat);color:#0b0b0c}
+.mini a{border-left-color:var(--plat,var(--acc))}.mini .eq i{background:var(--plat,var(--acc))}
