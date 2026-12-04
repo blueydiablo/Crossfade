@@ -17,7 +17,7 @@ async function livePoll(){
   if(USER&&PROFILE&&(!HUB.channel||(HUB.channel.state&&HUB.channel.state!=='joined'&&HUB.channel.state!=='joining'))){stopRealtime();startRealtime()}
   try{
     let now=null;
-    if(USER&&PROFILE){pokeSpotify();await loadServerNow().catch(()=>{});now=freshServerNow();if(Date.now()-HUB.lastPull>120000){const n=await pullServerListens().catch(()=>0);if(n){rebuild();if(['now','overview'].includes(curView()))render()}}}
+    if(USER&&PROFILE){if(prefs.lbUser||FAST.legacy||!(prefs.spotifyLinked||HUB.spotify))pokeSpotify();await loadServerNow().catch(()=>{});now=freshServerNow();if(Date.now()-HUB.lastPull>120000){const n=await pullServerListens().catch(()=>0);if(n){rebuild();if(['now','overview'].includes(curView()))render()}}}
     if(!now&&prefs.lbUser){
       const j=await getJSON(`${LB}/user/${encodeURIComponent(prefs.lbUser)}/playing-now`,{gate:GATE.lb,headers:lbHeaders()});
       now=nowFromLB(j?.payload?.listens?.[0]);
@@ -162,7 +162,6 @@ function vivid(r,g,b){ // keep the cover's own hue and saturation; only lift the
 /* ---------- mini player (shown on every screen except Now) ---------- */
 function paintMini(){
   document.documentElement.classList.toggle('is-playing',!!LIVE.now);
-  const tape=document.querySelector('.tape');if(tape&&LIVE.now)tape.innerHTML=platOf(LIVE.now)==='spotify'?'SIDE A<span class="tape-plat"> · SPOTIFY</span>':'SIDE B<span class="tape-plat"> · APPLE<span class="tape-long"> MUSIC</span></span>';
   const el=$('#mini');if(!el)return;const n=LIVE.now;
   if(!n||curView()==='now'){el.hidden=true;document.body.classList.remove('has-mini');return}
   el.hidden=false;document.body.classList.add('has-mini');el.innerHTML=`<a href="#now" style="--plat:${({spotify:'var(--sp)',apple:'var(--am)'})[platOf(n)]||'var(--acc)'}">${n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')}<span class="mi"><b>${esc(n.k)}</b><small>${esc(n.a)}</small></span><span class="eq" aria-label="Playing now"><i></i><i></i><i></i></span></a>`;

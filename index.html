@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=54">
+<link rel="stylesheet" href="app.css?v=55">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -24,7 +24,7 @@
 <div id="aura" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="demo" class="banner" hidden>You're looking at demo data. <button class="sm" id="demoExit" style="min-height:30px;margin-left:8px">Exit demo</button></div>
 <header id="top"><div class="bar">
-  <a class="brand" href="#now"><i></i>Crossfade</a><span class="tape" aria-hidden="true">SIDE A · LIVE</span>
+  <a class="brand" href="#now"><i></i>Crossfade</a>
   <nav id="nav" aria-label="Sections">
     <a href="#now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Now</a>
     <a href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 20V10m6 10V4m6 16v-8m6 8V7"/></svg>Stats</a>
@@ -44,30 +44,30 @@
 <div id="mini" class="mini" hidden></div>
 <div id="toast" class="toast" hidden></div>
 
-<script src="jszip.min.js?v=54"></script>
-<script src="papaparse.min.js?v=54"></script>
-<script src="core.js?v=54"></script>
-<script src="sources.js?v=54"></script>
-<script src="art.js?v=54"></script>
-<script src="theme.js?v=54"></script>
-<script src="views.js?v=54"></script>
-<script src="pages.js?v=54"></script>
-<script src="story.js?v=54"></script>
-<script src="onboard.js?v=54"></script>
-<script src="config.js?v=54"></script>
-<script src="supabase.js?v=54"></script>
-<script src="account.js?v=54"></script>
-<script src="friends.js?v=54"></script>
-<script src="live.js?v=54"></script>
-<script src="livehub.js?v=54"></script>
-<script src="now.js?v=54"></script>
-<script src="discover.js?v=54"></script>
-<script src="data.js?v=54"></script>
-<script src="profile.js?v=54"></script>
-<script src="friendlive.js?v=54"></script>
-<script src="artist.js?v=54"></script>
-<script src="library.js?v=54"></script>
-<script src="main.js?v=54"></script>
+<script src="jszip.min.js?v=55"></script>
+<script src="papaparse.min.js?v=55"></script>
+<script src="core.js?v=55"></script>
+<script src="sources.js?v=55"></script>
+<script src="art.js?v=55"></script>
+<script src="theme.js?v=55"></script>
+<script src="views.js?v=55"></script>
+<script src="pages.js?v=55"></script>
+<script src="story.js?v=55"></script>
+<script src="onboard.js?v=55"></script>
+<script src="config.js?v=55"></script>
+<script src="supabase.js?v=55"></script>
+<script src="account.js?v=55"></script>
+<script src="friends.js?v=55"></script>
+<script src="live.js?v=55"></script>
+<script src="livehub.js?v=55"></script>
+<script src="now.js?v=55"></script>
+<script src="discover.js?v=55"></script>
+<script src="data.js?v=55"></script>
+<script src="profile.js?v=55"></script>
+<script src="friendlive.js?v=55"></script>
+<script src="artist.js?v=55"></script>
+<script src="library.js?v=55"></script>
+<script src="main.js?v=55"></script>
 <script>setTimeout(function(){var m=document.getElementById('main');if(!m||!/Loading your listening history/.test(m.textContent))return;
 m.innerHTML='<section class="band"><div class="wrap"><h1>Crossfade didn\'t finish loading</h1><p class="lede">Your browser probably kept part of an older version. This clears it (your music data stays).</p><p><button id="cfFix" class="on">Fix and reload</button></p></div></section>';
 document.getElementById('cfFix').onclick=async function(){try{if(navigator.serviceWorker){var rs=await navigator.serviceWorker.getRegistrations();for(var i=0;i<rs.length;i++)await rs[i].unregister()}if(window.caches){var ks=await caches.keys();for(var j=0;j<ks.length;j++)await caches.delete(ks[j])}}catch(e){}location.reload()}},8000)</script>

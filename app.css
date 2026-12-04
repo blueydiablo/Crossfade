@@ -325,8 +325,6 @@ details summary{font-family:var(--mono);font-size:13px;text-transform:uppercase;
 header{position:sticky;background:var(--bg);border-bottom:1px solid var(--line)}
 .brand{font-family:var(--mx);font-weight:400;font-size:26px;text-transform:uppercase;letter-spacing:.02em}
 .brand i{display:none}
-.tape{display:none;font:600 11px var(--mono);background:var(--acc);color:#0b0b0c;padding:4px 8px;transform:rotate(-2deg);white-space:nowrap;letter-spacing:.04em}
-html.is-playing .tape{display:inline-block}
 nav{background:transparent;border:0;padding:0;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;gap:2px;margin:0}
 nav a{border-radius:0;font:500 13px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--ink);padding:12px 14px}
 nav a svg{display:none!important}
@@ -385,7 +383,6 @@ html[data-view=now] .card.tracklist .row:nth-child(n+13){display:none}
 /* the Crossfade mark, back in the top bar */
 .brand i{display:block;width:34px;height:18px;border-radius:9px;background:linear-gradient(90deg,var(--sp),var(--am));flex:none}
 
-@media(max-width:420px){.tape-long{display:none}}
 
 /* the Spotify ↔ Apple Music graph */
 .graph{position:relative}
@@ -823,7 +820,6 @@ html[data-view=now].np-song body::before{opacity:.6}
 .now-band.np-enter .np-meta{animation-delay:.08s}
 @keyframes npIn{from{opacity:0;transform:scale(1.04);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
 @media(prefers-reduced-motion:reduce){#aura i,.np-glow,.np-frame::before{animation:none!important}.now-band.np-enter .np-cover,.now-band.np-enter .np-meta{animation:none}}
-@media(max-width:430px){.tape-plat{display:none}}
 
 /* ---------- Aura v2: a still cover in a living colour frame, a bolder background ---------- */
 html[data-view=now].np-song #aura i:nth-child(1){opacity:.66}
@@ -929,3 +925,23 @@ html[data-view=now].np-song .np-meta .np-artist span,html[data-view=now].np-song
 .fp-acts .btn.on{background:var(--pc);border-color:var(--pc);color:#0b0b0c}
 .fp-acts .bm{color:#f4f2ee}
 @media(max-width:600px){.fp-row{padding:14px;gap:12px}.fp-row>.art.lg{width:76px;height:76px}.fp-meta b{font-size:20px}}
+
+/* ---------- final UI polish (update 40) ---------- */
+/* nothing below 10px: readable labels everywhere */
+.heat{font-size:10.5px;grid-template-columns:2.9em repeat(24,minmax(0,1fr))}
+@media(max-width:760px){.hsum small{font-size:10.5px}}
+.ex{font-size:10px}.disc .badges i{font-size:10px}
+@media(max-width:360px){#nav a{font-size:9.5px}}
+/* big condensed text that's cut off with "…" needs room for letters that hang below the line */
+.fp-meta b{line-height:1.2;padding-bottom:1px}
+.hsum b{line-height:1.25}
+.td-art b{line-height:1.2}
+.td-card strong{line-height:1.1}
+.ax-start-i b,.hit .nm b,.bm-row .nm b,.hrow .nm b,.row .nm b{line-height:1.3}
+.fp-meta small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.fp-meta small .eq{display:inline-flex;margin-right:6px;vertical-align:-1px}
+.fp-acts .btn{white-space:nowrap}
+@media(max-width:600px){.fp-open{display:none}}
+@media(max-width:760px){.fp-col{order:-1}}
+.fp-meta>span a{padding-block:7px}
+.tl-more.as-btn{padding-block:10px}

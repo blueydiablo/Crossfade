@@ -198,7 +198,7 @@ function playerBlock(live,last,first,isMe,allowed){
       <div class="fp-meta"><small>${live?`<span class="eq"><i></i><i></i><i></i></span>${who} ${isMe?'are':'is'} listening · ${pn}`:`Last played${x.ended?' '+esc(ago(x.ended)):''} · ${pn}`}</small>
         <b>${esc(x.k)}</b><span>${artistLinkAny(x.a)}${x.b?` · ${esc(x.b)}`:''}</span>
         ${bar?`<div class="fp-prog">${bar}</div>`:''}
-        <div class="fp-acts"><a class="btn sm on" href="${esc(openUrlFor({via:x.via},x.a+' '+x.k))}" target="_blank" rel="noopener">Open in ${pn} ↗</a>${bmBtn(x.a,x.k,x.b,x.via,isMe?'Now playing':first+'\'s plays')}</div>
+        <div class="fp-acts"><a class="btn sm on" href="${esc(openUrlFor({via:x.via},x.a+' '+x.k))}" target="_blank" rel="noopener"><span class="fp-open">Open in </span>${pn} ↗</a>${bmBtn(x.a,x.k,x.b,x.via,isMe?'Now playing':first+'\'s plays')}</div>
       </div></div></div>`;
 }
 function recentBlock(items,live,first,isMe,allowed){

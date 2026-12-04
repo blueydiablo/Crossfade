@@ -75,8 +75,9 @@ async function fastNow(){
     if(mine&&Date.now()-FAST.at>=gap){FAST.at=Date.now();
       const j=FAST.legacy?undefined:await askNow(USER.id);
       if(j){HUB.pokes=HUB.pokes||{};HUB.pokes[USER.id]=Date.now();
-        if(j.now)HUB.serverNow=j.now;
-        else if(j.spotify&&HUB.serverNow?.source==='Spotify')HUB.serverNow={...HUB.serverNow,playing:false,updated_at:new Date().toISOString()};
+        const other=HUB.serverNow&&HUB.serverNow.source!=='Spotify'&&rowNow(HUB.serverNow); // Apple Music playing right now
+        if(j.now&&(j.now.playing||!other))HUB.serverNow=j.now;
+        else if(!j.now&&j.spotify&&HUB.serverNow?.source==='Spotify')HUB.serverNow={...HUB.serverNow,playing:false,updated_at:new Date().toISOString()};
         applyLiveNow()}
       else{await pokeSpotify(true);await loadServerNow().catch(()=>{});applyLiveNow()} // older server function: read the row instead
     }
@@ -171,9 +172,11 @@ function watchSongEnd(id,n){
   const key=nowKey(n)+'@'+Math.round(n.started/1000);if(prev?.key===key)return;if(prev)clearTimeout(prev.t);
   const due=n.started+n.dur+1500-Date.now();if(due>20*60000)return;
   const step=(tries)=>{const t=setTimeout(async()=>{
-      await pokeSpotify(true,id===USER?.id?null:id);await sleep(1800);
-      if(id===USER?.id){await loadServerNow().catch(()=>{});applyLiveNow()}
-      else{await loadFriendsNow().catch(()=>{});if(curView()==='now')paintFriendsNow()}
+      const own=id===USER?.id,fast=!FAST.legacy&&/spotify/i.test(n.via||'')?await askNow(id).catch(()=>undefined):undefined;
+      if(fast){if(own){if(fast.now&&(fast.now.playing||HUB.serverNow?.source==='Spotify'))HUB.serverNow=fast.now;applyLiveNow()}else if(fast.now)onFriendRow({...fast.now,user_id:id})}
+      else{await pokeSpotify(true,own?null:id);await sleep(1800);
+        if(own){await loadServerNow().catch(()=>{});applyLiveNow()}
+        else{await loadFriendsNow().catch(()=>{});if(curView()==='now')paintFriendsNow()}}
       const cur=id===USER?.id?LIVE.now:friendNow(id);
       if(cur&&nowKey(cur)===nowKey(n)&&tries<2)step(tries+1);else ENDT.delete(id);
     },tries?[0,4000,8000][tries]:Math.max(0,due));ENDT.set(id,{key,t})};
