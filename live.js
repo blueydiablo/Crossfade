@@ -5,7 +5,7 @@
 
 const LIVE={now:null,since:0,last:null,tick:0,timer:null,err:'',friends:new Map(),polling:false,lastSync:0};
 const SERVICE=[[/spotify/i,'Spotify'],[/soundcloud/i,'SoundCloud'],[/youtube/i,'YouTube'],[/apple|itunes|music\.app/i,'Apple Music'],[/tidal/i,'Tidal'],[/deezer/i,'Deezer'],[/bandcamp/i,'Bandcamp'],[/last\.?fm/i,'Last.fm'],[/plex|jellyfin|navidrome/i,'your library']];
-function serviceOf(ai){const s=[ai?.music_service,ai?.music_service_name,ai?.origin_url,ai?.submission_client,ai?.media_player].filter(Boolean).join(' ');for(const [re,n] of SERVICE)if(re.test(s))return n;return ai?.submission_client||''}
+function serviceOf(ai){const s=[ai?.music_service,ai?.music_service_name,ai?.origin_url,ai?.submission_client,ai?.media_player].filter(Boolean).join(' ');for(const [re,n] of SERVICE)if(re.test(s))return n;return 'Apple Music'} // e.g. "FastScrobbler": Crossfade only uses ListenBrainz for Apple Music
 function nowFromLB(l){const m=l?.track_metadata;if(!m?.track_name)return null;const ai=m.additional_info||{};
   return {a:m.artist_name,k:m.track_name,b:m.release_name||'',dur:+ai.duration_ms||(+ai.duration?ai.duration*1000:0)||0,via:serviceOf(ai),src:'ListenBrainz'}}
 const nowKey=n=>n?normA(n.a)+'|'+normT(n.k):'';
@@ -24,8 +24,9 @@ async function livePoll(){
     }
     if(USER&&PROFILE){const srv=freshServerNow();if(srv)now=srv} // direct Spotify wins, even if it arrived mid-poll
     const changed=nowKey(now)!==nowKey(LIVE.now);
-    if(changed){if(LIVE.now)LIVE.last={...LIVE.now,ended:Date.now()};LIVE.now=now;LIVE.since=Date.now()}
-    else if(now&&LIVE.now&&(now.via!==LIVE.now.via||now.src!==LIVE.now.src)){LIVE.now={...LIVE.now,...now};paintMini();if(curView()==='now')render()} // same song, better label (e.g. Spotify)
+    if(changed){if(LIVE.now)LIVE.last={...LIVE.now,ended:Date.now()};LIVE.now=now;LIVE.since=now?.started||Date.now();
+      setAmbientFromNow();paintMini();if(curView()==='now')renderNowSmooth()} // straight away, not after the catch-up below
+    else if(now&&LIVE.now&&(platOf(now)!==platOf(LIVE.now)||now.src!==LIVE.now.src)){LIVE.now={...LIVE.now,...now};paintMini();if(curView()==='now')render()} // same song, better label (e.g. Spotify)
     // pull new finished listens when the song changes, and at least every minute
     if(prefs.lbUser&&(changed||Date.now()-LIVE.lastSync>60000)){
       LIVE.lastSync=Date.now();
@@ -34,8 +35,7 @@ async function livePoll(){
     }
     if(USER&&FR&&curView()==='now'&&LIVE.tick%2===0){await pollFriendsNow().catch(()=>{});paintFriendsNow()}
     LIVE.err='';
-    if(changed){setAmbientFromNow();paintMini();if(curView()==='now')renderNowSmooth()}
-    else{paintLiveTicks()}
+    if(!changed)paintLiveTicks();
   }catch(e){LIVE.err=e.status===404?'ListenBrainz user not found. Check the username on the Connections page.':!navigator.onLine||e.status===0?'':'Live updates hiccuped. Retrying automatically.'}
   finally{LIVE.polling=false}
 }
