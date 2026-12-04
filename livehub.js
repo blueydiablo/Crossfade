@@ -76,8 +76,8 @@ async function loadFriendsNow(){
 function applyLiveNow(){
   const n=freshServerNow();
   if(n){const changed=nowKey(n)!==nowKey(LIVE.now);LIVE.now=n;LIVE.since=n.started||Date.now();
-    if(changed){setAmbientFromNow();paintMini();if(curView()==='now')render()}}
-  else if(LIVE.now?.src==='Crossfade'){LIVE.last={...LIVE.now,ended:Date.now()};LIVE.now=null;setAmbientFromNow();paintMini();if(curView()==='now')render()}
+    if(changed){setAmbientFromNow();paintMini();if(curView()==='now')renderNowSmooth()}}
+  else if(LIVE.now?.src==='Crossfade'){LIVE.last={...LIVE.now,ended:Date.now()};LIVE.now=null;setAmbientFromNow();paintMini();if(curView()==='now')renderNowSmooth()}
 }
 
 /* ---------- scrobble tokens ---------- */

@@ -32,7 +32,7 @@ async function livePoll(){
     }
     if(USER&&FR&&curView()==='now'&&LIVE.tick%2===0){await pollFriendsNow().catch(()=>{});paintFriendsNow()}
     LIVE.err='';
-    if(changed){setAmbientFromNow();paintMini();if(curView()==='now')render()}
+    if(changed){setAmbientFromNow();paintMini();if(curView()==='now')renderNowSmooth()}
     else{paintLiveTicks()}
   }catch(e){LIVE.err=e.status===404?'ListenBrainz user not found. Check the username on the Connections page.':!navigator.onLine||e.status===0?'':'Live updates hiccuped. Retrying automatically.'}
   finally{LIVE.polling=false}
@@ -83,7 +83,7 @@ function setAmbientFromNow(){
   if(!n||!n.a){clearAmbient();return}
   if(n.b)setAmbient('al',n.a,n.b);else setAmbient('t',n.a,n.k);
 }
-function resetPalette(){const r=document.documentElement.style;r.removeProperty('--live');r.removeProperty('--live2');document.documentElement.classList.remove('has-live')}
+function resetPalette(){const r=document.documentElement.style;r.removeProperty('--live');r.removeProperty('--live2');r.removeProperty('--live3');document.documentElement.classList.remove('has-live')}
 function samplePalette(u){
   const img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';
   img.onload=()=>{try{
@@ -96,7 +96,10 @@ function samplePalette(u){
     // a black-and-white or grey cover has no real colour: keep the vibe colours
     {const t=top[0],rr=t.r/t.w,gg=t.g/t.w,bb=t.b/t.w,mx=Math.max(rr,gg,bb),mn=Math.min(rr,gg,bb);if(!mx||(mx-mn)/mx<.2){resetPalette();return}}
     const col=b=>vivid(b.r/b.w,b.g/b.w,b.b/b.w),a=col(top[0]),b2=top.find(t=>Math.min(Math.abs(t.i-top[0].i),12-Math.abs(t.i-top[0].i))>=2)||top[1]||top[0];
-    const r=document.documentElement.style;r.setProperty('--live',a);r.setProperty('--live2',col(b2));document.documentElement.classList.add('has-live');
+    const far=(t,u)=>Math.min(Math.abs(t.i-u.i),12-Math.abs(t.i-u.i));
+    const b3=top.find(t=>t!==b2&&far(t,top[0])>=2&&far(t,b2)>=2)||top.find(t=>t!==top[0]&&t!==b2);
+    const r=document.documentElement.style;r.setProperty('--live',a);r.setProperty('--live2',col(b2));
+    r.setProperty('--live3',b3?col(b3):a.replace(/(\d+)%\)$/,(m,l)=>Math.max(40,l-22)+'%)'));document.documentElement.classList.add('has-live');
   }catch(e){/* image not shareable: keep the vibe colours */}};
   img.src=u;
 }
@@ -109,7 +112,7 @@ function vivid(r,g,b){ // keep the cover's own hue and saturation; only lift the
 /* ---------- mini player (shown on every screen except Now) ---------- */
 function paintMini(){
   document.documentElement.classList.toggle('is-playing',!!LIVE.now);
-  const tape=document.querySelector('.tape');if(tape&&LIVE.now)tape.innerHTML=platOf(LIVE.now)==='spotify'?'SIDE A · SPOTIFY':'SIDE B · APPLE<span class="tape-long"> MUSIC</span>';
+  const tape=document.querySelector('.tape');if(tape&&LIVE.now)tape.innerHTML=platOf(LIVE.now)==='spotify'?'SIDE A<span class="tape-plat"> · SPOTIFY</span>':'SIDE B<span class="tape-plat"> · APPLE<span class="tape-long"> MUSIC</span></span>';
   const el=$('#mini');if(!el)return;const n=LIVE.now;
   if(!n||curView()==='now'){el.hidden=true;document.body.classList.remove('has-mini');return}
   el.hidden=false;document.body.classList.add('has-mini');el.innerHTML=`<a href="#now" style="--plat:${({spotify:'var(--sp)',apple:'var(--am)'})[platOf(n)]||'var(--acc)'}">${n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')}<span class="mi"><b>${esc(n.k)}</b><small>${esc(n.a)}</small></span><span class="eq" aria-label="Playing now"><i></i><i></i><i></i></span></a>`;

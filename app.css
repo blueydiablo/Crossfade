@@ -801,3 +801,42 @@ header#top .gear[aria-current=page]{background:#fff;color:#0b0b0c;border-color:#
 a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .tl-more{padding-block:10px;margin-top:4px}
 .hsum a.lnk{padding-block:6px}
+
+/* ---------- Aura: the Now page takes on the song's vibe ---------- */
+@property --live3{syntax:"<color>";inherits:true;initial-value:#5b2cff}
+html{transition:--live 1.4s ease,--live2 1.4s ease,--live3 1.4s ease}
+:root{--aura-drift:15s;--aura-beat:1.1s}
+#aura{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.2s ease}
+html[data-view=now].np-song #aura{opacity:1}
+html[data-view=now].np-song:not(.is-playing) #aura{opacity:.5}
+#aura i{position:absolute;border-radius:50%;filter:blur(70px);will-change:transform}
+#aura i:nth-child(1){width:70vmax;height:70vmax;max-width:760px;max-height:760px;left:-18%;top:-12%;background:var(--live,var(--acc));opacity:.42;animation:auraA var(--aura-drift) ease-in-out infinite}
+#aura i:nth-child(2){width:60vmax;height:60vmax;max-width:680px;max-height:680px;right:-20%;top:22%;background:var(--live2,var(--acc2));opacity:.34;animation:auraB var(--aura-drift) ease-in-out infinite}
+#aura i:nth-child(3){width:55vmax;height:55vmax;max-width:620px;max-height:620px;left:5%;bottom:-25%;background:var(--live3,var(--acc));opacity:.28;animation:auraC var(--aura-drift) ease-in-out infinite}
+@keyframes auraA{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(8%,-6%) scale(1.18)}}
+@keyframes auraB{0%,100%{transform:translate(0,0) scale(1.08)}50%{transform:translate(-10%,6%) scale(.9)}}
+@keyframes auraC{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(6%,8%) scale(1.22)}}
+html[data-view=now].np-song body::before{opacity:.6}
+/* floating cover with a glow that breathes with the song */
+.np-float{position:relative;display:inline-block;animation:npFloat var(--aura-drift) ease-in-out infinite}
+.np-glow{position:absolute;inset:-8%;border-radius:28px;background:radial-gradient(closest-side,var(--live,var(--acc)),transparent);filter:blur(28px);opacity:.55;z-index:-1}
+html.is-playing .np-glow{animation:npGlow var(--aura-beat) ease-in-out infinite;opacity:.75}
+.np-float .art.np{position:relative;box-shadow:0 30px 60px -24px rgba(0,0,0,.75)}
+@keyframes npFloat{0%,100%{transform:translateY(0) rotate(-.8deg)}50%{transform:translateY(-10px) rotate(.8deg)}}
+@keyframes npGlow{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:.9;transform:scale(1.06)}}
+/* song handover: the old song drifts out, the new one floats in */
+.now-band.np-leave .np-cover,.now-band.np-leave .np-meta{opacity:0;transform:scale(.94);filter:blur(8px);transition:opacity .4s ease,transform .4s ease,filter .4s ease}
+.now-band.np-enter .np-cover,.now-band.np-enter .np-meta{animation:npIn .7s cubic-bezier(.2,.8,.2,1) both}
+.now-band.np-enter .np-meta{animation-delay:.08s}
+@keyframes npIn{from{opacity:0;transform:scale(1.04);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+/* vibe read */
+.vibe-read{margin-top:18px;max-width:440px;padding:12px 14px;background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);text-align:left}
+.vr-top{display:flex;justify-content:space-between;gap:10px;font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.vr-top span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr-words{margin:6px 0 10px;font-weight:600;font-size:16px}
+.vr-meter{display:flex;align-items:center;gap:10px;font:700 10px var(--mono);text-transform:uppercase;color:var(--mute)}
+.vr-bar{flex:1;height:6px;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.vr-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--live3,var(--acc2)),var(--live,var(--acc)));transition:width 1.2s ease}
+@media(max-width:760px){.vibe-read{margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){#aura i,.np-float,.np-glow{animation:none!important}.now-band.np-enter .np-cover,.now-band.np-enter .np-meta{animation:none}}
+@media(max-width:430px){.tape-plat{display:none}}
