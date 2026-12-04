@@ -75,7 +75,8 @@ function rebuild(){
   const push=(p,s)=>{
     let a=p.a;if(!a&&s==='A')a=prefs.fixes[fixKey(p.k,p.b)]||'';
     const ak=a?normA(a):'?';
-    out.push({t:p.t,s,a,k:p.k,b:p.b||'',ms:p.ms,d:p.d,sk:p.sk||0,v:p.v,ak,tk:ak+'|'+normT(p.k)});
+    out.push({t:p.t,s,a,k:p.k,b:p.b||'',ms:p.ms,d:p.d,sk:p.sk||0,v:p.v,ak,tk:ak+'|'+normT(p.k),...(p.art?{art:p.art}:{})});
+    if(p.art&&typeof seedArt==='function')seedArt(a||p.a,p.b,p.k,p.art);
     if(a){let m=nameCount.get(ak);if(!m)nameCount.set(ak,m=new Map());m.set(a,(m.get(a)||0)+1)}
   };
   for(const s of ['S','A'])for(const p of RAW[s]){if(p.ms!=null&&p.ms<minMs){short.push(p.t);continue}push(p,s)}

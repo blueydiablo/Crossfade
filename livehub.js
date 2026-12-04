@@ -15,7 +15,9 @@ async function _pull(){
   if(!USER)return 0;
   const since=RAW.X.reduce((m,p)=>p.t>m?p.t:m,0);let added=0,from=since?new Date(since).toISOString():'1970-01-01T00:00:00Z';
   for(let page=0;page<50;page++){
-    const {data,error}=await SB.from('listens').select('listened_at,artist,track,album,duration_ms,source').eq('user_id',USER.id).gte('listened_at',from).order('listened_at',{ascending:true}).limit(1000);
+    const cols='listened_at,artist,track,album,duration_ms,source'+(HUB.noArtCol?'':',art_url');
+    let {data,error}=await SB.from('listens').select(cols).eq('user_id',USER.id).gte('listened_at',from).order('listened_at',{ascending:true}).limit(1000);
+    if(error&&/art_url/.test(error.message||'')){HUB.noArtCol=true;page--;continue} // database step not run yet
     if(error)throw error;if(!data?.length)break;
     const have=new Set(RAW.X.map(p=>p.t+'|'+p.k));
     for(const r of data){const p=serverListen(r);const k=p.t+'|'+p.k;if(!have.has(k)){have.add(k);RAW.X.push(p);added++}}
@@ -24,7 +26,7 @@ async function _pull(){
   if(added){RAW.X.sort((a,b)=>a.t-b.t);await kset('raw:X',RAW.X)}
   HUB.lastPull=Date.now();return added;
 }
-const serverListen=r=>({t:Date.parse(r.listened_at),a:r.artist,k:r.track,b:r.album||'',ms:null,d:r.duration_ms||null,sk:0,v:r.source||'Crossfade Live'});
+const serverListen=r=>{const p={t:Date.parse(r.listened_at),a:r.artist,k:r.track,b:r.album||'',ms:null,d:r.duration_ms||null,sk:0,v:r.source||'Crossfade Live'};if(r.art_url){p.art=r.art_url;seedArt(p.a,p.b,p.k,p.art,true)}return p};
 
 /* ---------- realtime ---------- */
 function startRealtime(){
@@ -37,14 +39,7 @@ function startRealtime(){
     .on('postgres_changes',{event:'*',schema:'public',table:'now_playing'},payload=>{
       const row=payload.new&&payload.new.user_id?payload.new:null;if(!row)return;
       if(row.user_id===USER.id){HUB.serverNow=row;applyLiveNow()}
-      else{const old=LIVE.friends.get(row.user_id)?.row;LIVE.friends.set(row.user_id,{row,at:Date.now()});watchSongEnd(row.user_id,rowNow(row));
-        const moved=!old||old.track!==row.track||old.playing!==row.playing;
-        if(moved&&typeof loadFriendsLast==='function')setTimeout(()=>loadFriendsLast(true).then(()=>{if(curView()==='now')paintFriendsNow()}).catch(()=>{}),4000);
-        const v=curView();
-        if(v==='now')paintFriendsNow();
-        else if(moved&&!isTyping()){const f=FR?.friends.find(x=>x.id===row.user_id);
-          if(v==='f'&&f&&decodeURIComponent(location.hash.slice(3))===f.profile.username){PV.recent.delete(f.id);viewProfile(f.profile.username)}
-          else if(v==='friends')render()}}})
+      else onFriendRow(row)})
     .subscribe(status=>{
       if(status==='SUBSCRIBED'){HUB.rtOK=Date.now();return}
       if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){ // dropped (common when a phone sleeps): rebuild it
@@ -52,8 +47,50 @@ function startRealtime(){
         clearTimeout(HUB.rtRetry);HUB.rtRetry=setTimeout(()=>{if(document.visibilityState==='visible')startRealtime()},4000)}
     });
 }
+// A friend's "playing now" changed (from the live channel or a fast check): update every place that shows it.
+function onFriendRow(row){
+  const old=LIVE.friends.get(row.user_id)?.row;LIVE.friends.set(row.user_id,{row,at:Date.now()});watchSongEnd(row.user_id,rowNow(row));
+  const moved=!old||old.track!==row.track||old.playing!==row.playing;
+  if(moved&&typeof loadFriendsLast==='function')setTimeout(()=>loadFriendsLast(true).then(()=>{if(curView()==='now')paintFriendsNow()}).catch(()=>{}),4000);
+  const v=curView();
+  if(v==='now')paintFriendsNow();
+  else if(moved&&!isTyping()){const f=FR?.friends.find(x=>x.id===row.user_id);
+    if(v==='f'&&f&&decodeURIComponent(location.hash.slice(3))===f.profile.username){PV.recent.delete(f.id);viewProfile(f.profile.username)}
+    else if(v==='friends')render()}
+}
+/* ---------- fast "what's playing" while Crossfade is open ----------
+   Skips can't be predicted, so while the app is on screen we ask the server about Spotify every few seconds
+   (every 4 s while a Spotify song is playing, every 12 s otherwise). It answers with the row straight away. */
+const FAST={busy:false,at:0,legacy:false,fr:{}};
+async function askNow(id){
+  const r=await fetchWithin(8000)(FN_BASE+'/spotify-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:id,mode:'now'})});
+  const j=await r.json().catch(()=>null);if(!j||!('now' in j)){FAST.legacy=true;return undefined}return j;
+}
+async function fastNow(){
+  if(FAST.busy||document.visibilityState!=='visible'||!navigator.onLine||!USER||!PROFILE)return;
+  const mine=prefs.spotifyLinked||HUB.spotify,spPlaying=LIVE.now&&/spotify/i.test(LIVE.now.via||'');
+  const gap=FAST.legacy?20000:spPlaying?4000:12000;
+  FAST.busy=true;
+  try{
+    if(mine&&Date.now()-FAST.at>=gap){FAST.at=Date.now();
+      const j=FAST.legacy?undefined:await askNow(USER.id);
+      if(j){HUB.pokes=HUB.pokes||{};HUB.pokes[USER.id]=Date.now();
+        if(j.now)HUB.serverNow=j.now;
+        else if(j.spotify&&HUB.serverNow?.source==='Spotify')HUB.serverNow={...HUB.serverNow,playing:false,updated_at:new Date().toISOString()};
+        applyLiveNow()}
+      else{await pokeSpotify(true);await loadServerNow().catch(()=>{});applyLiveNow()} // older server function: read the row instead
+    }
+    // friends on Spotify, while you're looking at them (Now page or their profile): every 8 s
+    const v=curView();if(!FAST.legacy&&FR&&(v==='now'||v==='f')){
+      const want=FR.friends.filter(f=>{const n=friendNow(f.id);return n&&/spotify/i.test(n.via||'')&&(v==='now'||decodeURIComponent(location.hash.slice(3))===f.profile.username)}).slice(0,3);
+      for(const f of want){if(Date.now()-(FAST.fr[f.id]||0)<8000)continue;FAST.fr[f.id]=Date.now();
+        const j=await askNow(f.id).catch(()=>undefined);if(j?.now)onFriendRow({...j.now,user_id:f.id})}
+    }
+  }catch(e){}finally{FAST.busy=false}
+}
+setInterval(fastNow,1000);
 function stopRealtime(){if(HUB.channel){SB.removeChannel(HUB.channel);HUB.channel=null}}
-const nowFromRow=r=>r?{a:r.artist,k:r.track,b:r.album||'',dur:r.duration_ms||0,via:r.source||'',src:'Crossfade',started:Date.parse(r.started_at||r.updated_at)}:null;
+const nowFromRow=r=>{if(!r)return null;if(r.art_url)seedArt(r.artist,r.album,r.track,r.art_url,true);return {a:r.artist,k:r.track,b:r.album||'',dur:r.duration_ms||0,via:r.source||'',src:'Crossfade',started:Date.parse(r.started_at||r.updated_at),art:r.art_url||''}};
 // A now_playing row counts as "playing" if the server says so and the song can't have ended yet
 // (the server refreshes it every minute while something plays).
 function rowNow(r){

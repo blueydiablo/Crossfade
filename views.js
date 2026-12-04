@@ -73,7 +73,7 @@ function river(el){
   };
   draws.push(draw);ro.observe(el);draw();
 }
-const songArt=(artist,track,album,size='sm')=>album?albumArt(artist,album,size):artTile('t',artist,track,size);
+const songArt=(artist,track,album,size='sm')=>album?albumArt(artist,album,size,track):artTile('t',artist,track,size);
 function rows(list,kind){const max=list[0]?.ms||1;return `<ol class="rows">${list.map((o,i)=>{
   const ak=kind==='A'?o.k:o.p.ak,artist=aName(ak);
   const t=kind==='A'?aLink(o.k):kind==='T'?esc(o.p.k):`<a class="lnk" href="${albumHref(o.k)}">${esc(o.p.b)}</a>`;

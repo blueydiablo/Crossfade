@@ -15,7 +15,7 @@ async function loadFriendsLast(force){
   const {data,error}=await SB.rpc('friends_last_played');
   if(error){FLAST.retry=Date.now()+5*60000;return} // database step not run yet: use the now-playing row instead
   const before=new Map(FLAST.map);
-  for(const r of data||[])FLAST.map.set(r.user_id,{t:Date.parse(r.listened_at),a:r.artist,k:r.track,b:r.album||'',v:r.source||''});
+  for(const r of data||[]){if(r.art_url)seedArt(r.artist,r.album,r.track,r.art_url,true);FLAST.map.set(r.user_id,{t:Date.parse(r.listened_at),a:r.artist,k:r.track,b:r.album||'',v:r.source||''})}
   // a friend finished a song: refresh their live stats in the background
   for(const f of FR.friends){const a=before.get(f.id),b=FLAST.map.get(f.id);if(b&&(!a||a.t!==b.t))refreshFriendLive(f,true).catch(()=>{})}
 }
@@ -28,7 +28,7 @@ function friendLast(id){
 
 /* ---------- live stats ---------- */
 const FLS=new Map(); // friend id -> {baseAt, s, busy, at}
-const rowOf=r=>({t:Date.parse(r.listened_at),a:r.artist||'',k:r.track||'',b:r.album||'',ms:r.duration_ms||EST,v:r.source||''});
+const rowOf=r=>{if(r.art_url)seedArt(r.artist,r.album,r.track,r.art_url);return {t:Date.parse(r.listened_at),a:r.artist||'',k:r.track||'',b:r.album||'',ms:r.duration_ms||EST,v:r.source||''}};
 async function friendRows(f,since){
   const key='fl:'+f.id;let c=await kget(key);
   if(!c||!Array.isArray(c.rows)||since<c.from)c={rows:[],from:since};

@@ -193,8 +193,8 @@ function playerBlock(live,last,first,isMe,allowed){
     bar=`<div class="fp-bar"><i style="--from:${pct.toFixed(1)}%;animation-duration:${Math.round(left)}ms"></i></div><span class="fp-time">${fmtDur(live.dur)}</span>`}
   const who=isMe?'You':esc(first);
   return `<div class="fp-player${live?' on':''}" style="--pc:${pc}">
-    <div class="fp-bg" aria-hidden="true">${x.b?albumArt(x.a,x.b,'fill'):artTile('t',x.a,x.k,'fill')}</div>
-    <div class="fp-row">${x.b?albumArt(x.a,x.b,'lg'):artTile('t',x.a,x.k,'lg')}
+    <div class="fp-bg" aria-hidden="true">${x.b?albumArt(x.a,x.b,'fill',x.k):artTile('t',x.a,x.k,'fill')}</div>
+    <div class="fp-row">${x.b?albumArt(x.a,x.b,'lg',x.k):artTile('t',x.a,x.k,'lg')}
       <div class="fp-meta"><small>${live?`<span class="eq"><i></i><i></i><i></i></span>${who} ${isMe?'are':'is'} listening · ${pn}`:`Last played${x.ended?' '+esc(ago(x.ended)):''} · ${pn}`}</small>
         <b>${esc(x.k)}</b><span>${artistLinkAny(x.a)}${x.b?` · ${esc(x.b)}`:''}</span>
         ${bar?`<div class="fp-prog">${bar}</div>`:''}
@@ -286,7 +286,7 @@ async function viewProfile(username){
   // friends' recent plays come from the server
   if(!isMe&&!PV.recent.has(recentKey)){
     const {data,error}=await SB.rpc('friend_recent',{p_user:f.id});
-    const items=error?[]:(data||[]).map(r=>({t:Date.parse(r.listened_at),a:r.artist,k:r.track,b:r.album||'',v:r.source||''}));
+    const items=error?[]:(data||[]).map(r=>{if(r.art_url)seedArt(r.artist,r.album,r.track,r.art_url,true);return {t:Date.parse(r.listened_at),a:r.artist,k:r.track,b:r.album||'',v:r.source||''}});
     PV.recent.set(recentKey,{items,allowed:f.profile.share_recent===false?false:true,at:Date.now()});
     if(location.hash===`#f/${encodeURIComponent(username)}`)viewProfile(username);
   }else if(!isMe&&Date.now()-PV.recent.get(recentKey).at>60000){PV.recent.delete(recentKey)}

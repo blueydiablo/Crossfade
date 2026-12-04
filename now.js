@@ -94,7 +94,7 @@ function viewNow(){
   const n=LIVE.now,last=n?null:(LIVE.last||(P.length?{a:P.at(-1).a,k:P.at(-1).k,b:P.at(-1).b,ended:P.at(-1).t,via:P.at(-1).v||SRC[P.at(-1).s].n}:null));
   const t=n||last,s=liveStats();
   const recent=P.slice(-24).reverse();
-  const cover=t?(t.b?albumArt(t.a,t.b,'np'):artTile('t',t.a,t.k,'np')):'<span class="art np"><i>♪</i></span>';
+  const cover=t?(t.b?albumArt(t.a,t.b,'np',t.k):artTile('t',t.a,t.k,'np')):'<span class="art np"><i>♪</i></span>';
   const ak=t?normA(t.a):null,known=ak&&IDX?.art.get(ak);
   const key=t?normA(t.a)+'|'+normT(t.k):'',entering=key!==NOWKEY&&NOWKEY!=='';NOWKEY=key;
   document.documentElement.classList.toggle('np-song',!!t);

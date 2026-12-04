@@ -98,8 +98,7 @@ let AMB={key:'',url:''};
 async function setAmbient(kind,artist,second,track){
   if(prefs.liquid===false){clearAmbient();return}
   const key=kind+'|'+artist+'|'+second;if(AMB.key===key)return;AMB.key=key;
-  let u=await artUrl(kind,artist,second).catch(()=>null);
-  if(!u&&kind==='al'&&track)u=await artUrl('t',artist,track).catch(()=>null);
+  let u=await artUrl(kind,artist,second,track).catch(()=>null);
   if(AMB.key!==key)return;
   const wrap=$('#ambient');if(!wrap)return;
   if(!u){clearAmbient();return}
