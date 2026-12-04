@@ -235,7 +235,7 @@ function discoverResults(shown,redis,oldT,canSongs){
       const inf=c.info,meta=[inf?.type,inf?.country,inf?.begin&&('since '+inf.begin),inf?.dis].filter(Boolean).join(' · ');
       const url=appleUrl(c.name);
       const pop=[c.n>=3?'Strong match':c.n===2?'Good match':'',c.lbUsers?(c.lbUsers<2000?'Under the radar':fmtK(c.lbUsers)+' listeners'):''].filter(Boolean).join(' · ');
-      return `<div class="card rec"><div class="rec-head">${artTile('a',c.name,'','md',true)}<div><h3>${extLink(url,c.name)}</h3><span class="note">${esc(pop)}</span></div></div>
+      return `<div class="card rec"><div class="rec-head">${artTile('a',c.name,'','md',true)}<div><h3>${artistLinkAny(c.name)}</h3><span class="note">${esc(pop)}</span></div></div>
       ${meta?`<p class="note" style="margin:0">${esc(meta)}</p>`:''}
       ${(c.tags||[]).length?`<div class="chips">${c.tags.slice(0,4).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
       <p class="why" style="margin:0">${whyLine(c,why)}</p>${c.song?`<p class="note" style="margin:0">Start with ${extLink(appleUrl(c.name+' '+c.song),c.song)} ${bmBtn(c.name,c.song,'','','Discover')}</p>`:''}

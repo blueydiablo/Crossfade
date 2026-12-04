@@ -74,14 +74,74 @@ function avatarOf(profile,summary,size='md'){
   if(profile?.avatar_url)return `<img class="art ${size} round avatar" src="${esc(profile.avatar_url)}" alt="" loading="lazy">`;
   return friendAvatar(summary,name,size);
 }
-async function uploadAvatar(file){
-  const bmp=await createImageBitmap(file),s=Math.min(bmp.width,bmp.height),cv=document.createElement('canvas');cv.width=cv.height=320;
-  cv.getContext('2d').drawImage(bmp,(bmp.width-s)/2,(bmp.height-s)/2,s,s,0,0,320,320);
-  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.86));
-  const path=`${USER.id}/avatar.jpg`;
-  const {error}=await SB.storage.from('avatars').upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'});if(error)throw error;
-  const url=SB.storage.from('avatars').getPublicUrl(path).data.publicUrl+'?v='+Date.now();
-  return saveProfileExtras({avatar_url:url});
+// Any photo, cropped how you like: drag to move, pinch / scroll / slider to zoom, rotate. Saved as a 512px square.
+async function decodeImage(file){
+  try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}
+  const url=URL.createObjectURL(file);
+  try{const img=new Image();img.src=url;await img.decode();return img}
+  catch(e){throw new Error('That photo format can\'t be opened here. Try a JPG or PNG (on iPhone, a screenshot of the photo works).')}
+  finally{setTimeout(()=>URL.revokeObjectURL(url),5000)}
+}
+function cropPhoto(file){
+  return new Promise(async(resolve,reject)=>{
+    let src;try{src=await decodeImage(file)}catch(e){reject(e);return}
+    const W0=src.width,H0=src.height;
+    const wrap=document.createElement('div');wrap.className='crop-modal';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label','Crop your photo');
+    wrap.innerHTML=`<div class="crop-box"><h3>Crop your photo</h3><p class="note">Drag to move. Pinch, scroll or use the slider to zoom.</p>
+      <div class="crop-stage"><canvas></canvas><div class="crop-ring" aria-hidden="true"></div></div>
+      <label class="crop-zoom"><span aria-hidden="true">−</span><input type="range" min="1" max="5" step="0.01" value="1" aria-label="Zoom"><span aria-hidden="true">+</span></label>
+      <div class="chips crop-acts"><button type="button" class="sm" data-c="rot">Rotate ⟳</button><button type="button" class="sm" data-c="reset">Reset</button><span style="flex:1"></span><button type="button" class="sm ghost" data-c="cancel">Cancel</button><button type="button" class="on" data-c="ok">Use photo</button></div></div>`;
+    document.body.appendChild(wrap);document.documentElement.classList.add('modal-open');
+    const cv=wrap.querySelector('canvas'),stage=wrap.querySelector('.crop-stage'),zr=wrap.querySelector('input[type=range]'),ctx=cv.getContext('2d');
+    let S=0,dpr=Math.min(2,devicePixelRatio||1),rot=0,zoom=1,cx=0,cy=0; // cx,cy: image-space point at the centre
+    const dims=()=>rot%2?[H0,W0]:[W0,H0];
+    const base=()=>{const [w,h]=dims();return S/Math.min(w,h)}; // scale that just covers the square
+    const clamp=()=>{const [w,h]=dims(),sc=base()*zoom,hw=S/2/sc,hh=S/2/sc;cx=Math.min(w-hw,Math.max(hw,cx));cy=Math.min(h-hh,Math.max(hh,cy))};
+    const reset=()=>{const [w,h]=dims();zoom=1;zr.value=1;cx=w/2;cy=h/2};
+    function draw(target=ctx,size=S*dpr){
+      const [w,h]=dims(),sc=base()*zoom*(size/S);
+      target.save();target.fillStyle='#111';target.fillRect(0,0,size,size);
+      target.translate(size/2,size/2);target.scale(sc,sc);target.translate(-cx,-cy);
+      // draw the source rotated into the w×h frame
+      target.translate(w/2,h/2);target.rotate(rot*Math.PI/2);target.drawImage(src,-W0/2,-H0/2);target.restore();
+    }
+    const size=()=>{S=stage.clientWidth;cv.width=cv.height=Math.round(S*dpr);cv.style.width=cv.style.height=S+'px';clamp();draw()};
+    reset();size();addEventListener('resize',size);
+    const setZoom=(z,fx,fy)=>{ // keep the point under the finger still
+      z=Math.min(5,Math.max(1,z));const sc0=base()*zoom,sc1=base()*z;
+      if(fx!=null){const px=cx+(fx-S/2)/sc0,py=cy+(fy-S/2)/sc0;cx=px-(fx-S/2)/sc1;cy=py-(fy-S/2)/sc1}
+      zoom=z;zr.value=z;clamp();draw()};
+    zr.oninput=()=>setZoom(+zr.value);
+    const pts=new Map();let pinch0=null;
+    const local=e=>{const r=stage.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+    stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,local(e));if(pts.size===2){const [a,b]=[...pts.values()];pinch0={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:zoom}}});
+    stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId),cur=local(e);pts.set(e.pointerId,cur);
+      if(pts.size===1){const sc=base()*zoom;cx-=(cur[0]-prev[0])/sc;cy-=(cur[1]-prev[1])/sc;clamp();draw()}
+      else if(pts.size===2&&pinch0){const [a,b]=[...pts.values()];setZoom(pinch0.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0.d,(a[0]+b[0])/2,(a[1]+b[1])/2)}});
+    const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch0=null};
+    stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+    stage.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=local(e);setZoom(zoom*Math.exp(-e.deltaY*.0015),x,y)},{passive:false});
+    const close=v=>{removeEventListener('resize',size);wrap.remove();document.documentElement.classList.remove('modal-open');resolve(v)};
+    wrap.addEventListener('keydown',e=>{if(e.key==='Escape')close(null)});
+    wrap.querySelector('[data-c=rot]').onclick=()=>{rot=(rot+1)%4;reset();draw()};
+    wrap.querySelector('[data-c=reset]').onclick=()=>{reset();draw()};
+    wrap.querySelector('[data-c=cancel]').onclick=()=>close(null);
+    wrap.onclick=e=>{if(e.target===wrap)close(null)};
+    wrap.querySelector('[data-c=ok]').onclick=()=>{const out=document.createElement('canvas');out.width=out.height=512;draw(out.getContext('2d'),512);
+      out.toBlob(b=>close(b),'image/jpeg',.88)};
+    wrap.querySelector('[data-c=ok]').focus();
+  });
+}
+async function uploadAvatar(blob){
+  if(!(blob instanceof Blob))throw new Error('No photo');
+  const path=`${USER.id}/avatar-${Date.now()}.jpg`; // a new file each time: no overwrite needed, and no stale cached photo
+  const {error}=await SB.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000'});
+  if(error)throw new Error(/row-level security|policy/i.test(error.message||'')?'Photo storage needs the database fix (supabase-avatar-fix.sql) run in Supabase.':error.message);
+  const old=PROFILE?.avatar_url||'';
+  const url=SB.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+  const res=await saveProfileExtras({avatar_url:url});
+  const m=old.match(/\/avatars\/(.+?)(\?|$)/);if(m&&m[1]!==path)SB.storage.from('avatars').remove([decodeURIComponent(m[1])]).catch(()=>{}); // tidy up the previous photo
+  return res;
 }
 async function saveProfileExtras(fields){
   const {data,error}=await SB.from('profiles').update(fields).eq('id',USER.id).select().single();
@@ -99,7 +159,7 @@ function topsBlock(s,first){
   const src=years.includes(PV.per)?s.y[PV.per]:hasP?s.p[PV.per]:{A:artistsOf(s,PV.per),T:PV.per==='all'?s?.all?.tracks:PV.per==='m12'?s?.year?.tracks:s?.month?.tracks,B:[]};
   const list=(src?.[PV.kind]||[]).slice(0,15);
   const row=(x,i)=>{
-    if(PV.kind==='A'){const k=normA(x[0]),mine=IDX.art.get(k);return `<li class="row art-row"><span class="rk">${i+1}</span>${artTile('a',x[0],'','sm',true)}<div class="nm"><b>${mine?aLink(k,x[0]):extLink(appleUrl(x[0]),x[0])}</b><small>${fmtN(x[1])} min${x[2]?` · ${fmtN(x[2])} plays`:''}</small></div></li>`}
+    if(PV.kind==='A'){const k=normA(x[0]),mine=IDX.art.get(k);return `<li class="row art-row"><span class="rk">${i+1}</span>${artTile('a',x[0],'','sm',true)}<div class="nm"><b>${mine?aLink(k,x[0]):artistLinkAny(x[0])}</b><small>${fmtN(x[1])} min${x[2]?` · ${fmtN(x[2])} plays`:''}</small></div></li>`}
     if(PV.kind==='T')return `<li class="row art-row"><span class="rk">${i+1}</span>${songArt(x[1],x[0],x[3]||'')}<div class="nm"><b>${extLink(appleUrl(x[1]+' '+x[0]),x[0])}</b><small>${esc(x[1])}${x[2]?` · ${fmtN(x[2])} plays`:''}</small></div><span class="v">${bmBtn(x[1],x[0],x[3]||'','',PV.from||'Profile')}</span></li>`;
     return `<li class="row art-row"><span class="rk">${i+1}</span>${albumArt(x[1],x[0],'sm')}<div class="nm"><b>${extLink(appleUrl(x[1]+' '+x[0]),x[0])}</b><small>${esc(x[1])} · ${fmtN(x[2])} min</small></div></li>`};
   return `<div class="card tops"><div class="tops-h"><h2>Top ${PV.kind==='A'?'artists':PV.kind==='T'?'songs':'albums'}</h2>
@@ -136,7 +196,7 @@ async function viewProfile(username){
   const recentKey=isMe?'me':f.id;
   let recent=isMe?P.slice(-30).reverse().map(p=>({t:p.t,a:aName(p.ak),k:p.k,b:p.b,v:p.s==='S'?'Spotify':p.s==='A'?'Apple Music':p.v})):PV.recent.get(recentKey)?.items;
   const allowed=isMe?true:PV.recent.get(recentKey)?.allowed;
-  const artRow=(x,i,extra='')=>{const mine=IDX.art.get(x.k);return `<li class="row art-row"><span class="rk">${i+1}</span>${artTile('a',x.n,'','sm',true)}<div class="nm"><b>${mine?aLink(x.k,x.n):extLink(appleUrl(x.n),x.n)}</b><small>${mine?fmtN(mine.n)+' plays by you':'new to you'}</small></div><span class="v">${extra}</span></li>`};
+  const artRow=(x,i,extra='')=>{const mine=IDX.art.get(x.k);return `<li class="row art-row"><span class="rk">${i+1}</span>${artTile('a',x.n,'','sm',true)}<div class="nm"><b>${mine?aLink(x.k,x.n):artistLinkAny(x.n)}</b><small>${mine?fmtN(mine.n)+' plays by you':'new to you'}</small></div><span class="v">${extra}</span></li>`};
   main.innerHTML=`<section class="band"><div class="wrap">
     <div class="phead">${avatarOf(prof,s,'xl')}<div class="phead-t">
       <h1>${esc(name)}</h1><p class="handle">@${esc(prof.username)}${t?` · ${esc(t.name)}`:''}</p>
@@ -175,8 +235,8 @@ async function viewProfile(username){
   if(form){
     const err=m=>{const e=$('#pErr');e.hidden=!m;e.textContent=m||''};
     $('#pBio').oninput=e=>$('#pBioN').textContent=e.target.value.length;
-    $('#pPhoto').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;err('');toast('Uploading photo…');
-      try{await uploadAvatar(file);toast('Photo updated');viewProfile(username)}catch(x){err('Photo upload failed: '+(x.message||x))}};
+    $('#pPhoto').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;err('');
+      try{const blob=await cropPhoto(file);if(!blob)return;toast('Uploading photo…');await uploadAvatar(blob);toast('Photo updated');viewProfile(username)}catch(x){err('Photo upload failed: '+(x.message||x))}};
     form.onsubmit=async e=>{e.preventDefault();err('');
       try{prefs.share=$('#pShare').checked;await savePrefs();
         await saveProfileExtras({display_name:$('#pName').value.trim().slice(0,40)||null,bio:$('#pBio').value.trim().slice(0,280)||null,share_recent:$('#pRecent').checked});
