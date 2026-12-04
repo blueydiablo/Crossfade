@@ -103,7 +103,8 @@ function buildSummary(){
     tracks:topN(a.T,'n',nt,true).map(o=>[o.p.k,aName(o.p.ak),o.n,o.p.b||''])});
   const yA=agg({from:new Date(new Date().getFullYear(),0,1).getTime()});
   return {v:1,lb:prefs.shareLive!==false&&prefs.lbUser?prefs.lbUser:null,name:PROFILE.display_name||PROFILE.username,vibe:{theme:currentTheme(),genres:prefs.vibe?.genres||[]},
-    since:IDX.first,through:IDX.last,thisYear:+(yA.ms/36e5).toFixed(1),all:pack(all,200,50),year:pack(yr,120,40),month:pack(mo,30,20),at:now};
+    since:IDX.first,through:IDX.last,thisYear:+(yA.ms/36e5).toFixed(1),all:pack(all,200,50),year:pack(yr,120,40),month:pack(mo,30,20),at:now,
+    ...(typeof summaryExtras==='function'?summaryExtras():{}),v:2};
 }
 async function pushSummary(){
   const {error}=await SB.from('summaries').upsert({user_id:USER.id,data:buildSummary(),updated_at:new Date().toISOString()});

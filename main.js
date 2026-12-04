@@ -5,20 +5,21 @@ function render(){
   draws.length=0;ro.disconnect();
   const h=decodeURIComponent((location.hash||'#now').slice(1));
   document.documentElement.dataset.view=h.split('/')[0]||'now';
-  const views={connect:viewConnect,now:viewNow,overview:viewOverview,wrapped:viewWrapped,explore:viewExplore,discover:viewDiscover,data:viewData,start:viewStart,vibe:viewVibe,friends:viewFriends};
+  const views={connect:viewConnect,now:viewNow,overview:viewOverview,wrapped:viewWrapped,explore:viewExplore,discover:viewDiscover,data:viewData,start:viewStart,vibe:viewVibe,friends:viewFriends,me:()=>viewProfile(null)};
   let view=views[h]?h:'now',nav=view;
   if(h.startsWith('a/')){view='artist';nav='explore'}else if(h.startsWith('al/')){view='album';nav='explore'}else if(h.startsWith('f/')){view='friend';nav='friends'}
   else if(view==='start'||view==='vibe'||view==='data'||view==='connect')nav=view==='vibe'?'overview':'';
   else if(view==='wrapped')nav='overview';
+  else if(view==='me')nav='friends';
   $$('#nav a').forEach(a=>a.getAttribute('href')==='#'+nav?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const g=$('.gear');if(g)g.classList.toggle('on',['data','start','vibe','connect'].includes(view));
   $('#demo').hidden=!META.demo;
   $('#fresh').textContent=P.length?'Through '+fmtDay(IDX.last):'';
-  const needsData=!['data','start','vibe','friends','friend','now','connect'].includes(view);
+  const needsData=!['data','start','vibe','friends','friend','now','connect','me'].includes(view);
   if(!P.length&&needsData)main.innerHTML=emptyView();
   else if(view==='artist')viewArtist(h.slice(2));
   else if(view==='album')viewAlbum(h.slice(3));
-  else if(view==='friend')viewFriend(h.slice(2));
+  else if(view==='friend')viewFriend(decodeURIComponent(h.slice(2)));
   else views[view]();
   hydrateArt(main);paintMini();
   const dx=$('#demoExit');if(dx)dx.onclick=async()=>{await exitDemo();location.hash='#start';render()};

@@ -56,6 +56,6 @@ function paintFriendsNow(){
   const list=FR.friends.map(f=>({f,l:{now:friendNow(f.id)}})).sort((a,b)=>(b.l?.now?1:0)-(a.l?.now?1:0));
   if(!list.length){box.innerHTML='<p class="note">Add friends on the Friends tab to see what they\'re playing.</p>';return}
   box.innerHTML=`<ol class="rows">${list.map(({f,l})=>{const nm=f.profile.display_name||f.profile.username,n=l?.now;
-    return `<li class="row art-row"><span class="rk"></span>${n?(n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')):friendAvatar(f.summary,nm,'sm')}<div class="nm"><b><a class="lnk" href="#f/${encodeURIComponent(f.profile.username)}">${esc(nm)}</a></b><small>${n?`${esc(n.k)} · ${esc(n.a)}`:(r=>r?.updated_at?`Not playing · last heard ${esc(ago(Date.parse(r.updated_at)))}`:'Not playing right now')(LIVE.friends.get(f.id)?.row)}</small></div><span class="v">${n?'<span class="eq"><i></i><i></i><i></i></span>':''}</span></li>`}).join('')}</ol>`;
+    return `<li class="row art-row"><span class="rk"></span>${n?(n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')):avatarOf(f.profile,f.summary,'sm')}<div class="nm"><b><a class="lnk" href="#f/${encodeURIComponent(f.profile.username)}">${esc(nm)}</a></b><small>${n?`${esc(n.k)} · ${esc(n.a)}`:(r=>r?.updated_at?`Not playing · last heard ${esc(ago(Date.parse(r.updated_at)))}`:'Not playing right now')(LIVE.friends.get(f.id)?.row)}</small></div><span class="v">${n?'<span class="eq"><i></i><i></i><i></i></span>':''}</span></li>`}).join('')}</ol>`;
   hydrateArt(box);
 }
