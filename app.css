@@ -695,3 +695,68 @@ html.modal-open{overflow:hidden}
 /* artist names in song lists open the artist page */
 .nm small a.lnk,.np-artist a.lnk,.bm-row small a.lnk{text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px;text-decoration-thickness:1px}
 .nm small a.lnk:hover,.np-artist a.lnk:hover{text-decoration-color:currentColor}
+
+/* =========================================================
+   Bars v2: even tabs, profile button, glass bars that drift
+   ========================================================= */
+:root{--hdr-top:var(--hdr-h,64px);--glass:color-mix(in srgb,var(--bg) 58%,transparent);--bar-ease:cubic-bezier(.2,.8,.2,1)}
+html.drift{--hdr-top:0px}
+body>header#top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:0;transition:top .35s var(--bar-ease),background .3s;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* the frosted layer lives on a pseudo-element so the bottom tab bar (inside the header) stays fixed to the screen */
+body>header#top::before{content:"";position:absolute;inset:0;z-index:-1;background:transparent;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);opacity:0;transition:opacity .3s}
+html.scrolled body>header#top{background:var(--glass)}
+html.scrolled body>header#top::before{opacity:1}
+html.drift body>header#top{top:calc(-1 * var(--hdr-h,64px) - 4px)}
+.hday-h,.ax-nav{top:var(--hdr-top)!important;transition:top .35s var(--bar-ease)}
+
+header#top .bar{display:flex;align-items:center;gap:16px;max-width:1240px;margin:0 auto;padding:10px max(4vw,16px)}
+.hdr-acts{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
+.me-btn{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px 0 5px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.05em;transition:border-color .2s,background .2s}
+.me-btn:hover{border-color:var(--ink)}
+.me-btn[aria-current=page]{background:#fff;color:#0b0b0c;border-color:#fff}
+.me-av{width:32px;height:32px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 10%,transparent);flex:none}
+.me-av img{width:100%;height:100%;object-fit:cover;display:block}.me-av svg{width:18px;height:18px}
+.me-btn[aria-current=page] .me-av{background:#0b0b0c22}
+header#top .gear{width:42px;height:42px;border:1px solid var(--line);border-radius:0;background:transparent;transition:border-color .2s}
+header#top .gear:hover{border-color:var(--ink)}
+header#top .gear[aria-current=page]{background:#fff;color:#0b0b0c;border-color:#fff}
+.me-btn:focus-visible,header#top .gear:focus-visible,#nav a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* desktop: one evenly spaced tab strip in the middle */
+@media(min-width:761px){
+  #nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;flex:1 1 auto;max-width:720px;margin:0 auto;gap:0;padding:0;background:transparent;border:1px solid var(--line);border-radius:0;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+  #nav a{justify-content:center;padding:11px 6px;font:600 12.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--mute);border-radius:0;border-left:1px solid var(--line);white-space:nowrap;transition:color .15s,background .15s}
+  #nav a:first-child{border-left:0}
+  #nav a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  #nav a[aria-current=page]{background:#fff;color:#0b0b0c}
+  #nav a svg{display:none!important}
+}
+@media(min-width:761px) and (max-width:1020px){.me-l{display:none}.me-btn{padding:0 5px}#nav a{font-size:11.5px;padding-inline:4px}}
+
+/* phone: six equal tabs at the bottom */
+@media(max-width:760px){
+  :root{--navh:calc(64px + env(safe-area-inset-bottom))}
+  header#top .bar{padding:8px 14px;gap:10px}
+  .me-l{display:none}.me-btn{padding:0 4px;height:40px;width:40px;justify-content:center;border-color:transparent}
+  .me-btn .me-av{width:32px;height:32px}
+  header#top .gear{width:40px;height:40px;border-color:transparent}
+  #nav{position:fixed;left:0;right:0;bottom:0;z-index:21;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:0;
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);border-radius:0;
+    background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;overflow:visible;
+    transition:transform .35s var(--bar-ease),background .3s,opacity .3s}
+  html.scrolled #nav{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+  html.drift #nav{padding-block:3px calc(3px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 38%,transparent)}
+  html.drift #nav a{font-size:0;gap:0;min-height:40px}
+  html.drift #nav a::before{top:-3px}
+  #nav a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:52px;padding:4px 0;transition:min-height .3s var(--bar-ease),font-size .2s,color .15s;
+    font:600 10px/1 var(--mono);letter-spacing:.03em;text-transform:uppercase;color:var(--mute);background:transparent;border-radius:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #nav a svg{display:block!important;width:22px;height:22px;flex:none;transition:transform .2s}
+  #nav a[aria-current=page]{background:transparent;color:var(--ink)}
+  #nav a[aria-current=page] svg{color:var(--ink);transform:translateY(-1px) scale(1.06)}
+  #nav a::before{content:"";position:absolute;top:-6px;left:22%;right:22%;height:3px;background:linear-gradient(90deg,var(--sp),var(--am));transform:scaleX(0);transition:transform .25s var(--bar-ease)}
+  #nav a[aria-current=page]::before{transform:scaleX(1)}
+  .mini{transition:bottom .35s var(--bar-ease)}
+  html.drift .mini{bottom:calc(52px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){#nav a{font-size:9px;letter-spacing:0}}
+@media(prefers-reduced-motion:reduce){body>header#top,#nav,.hday-h,.ax-nav,.mini{transition:none!important}html.drift body>header#top{top:0}html.drift{--hdr-top:var(--hdr-h,64px)}}

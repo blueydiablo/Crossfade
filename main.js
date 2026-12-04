@@ -10,10 +10,11 @@ function render(){
   if(h.startsWith('a/')){view='artist';nav='explore'}else if(h.startsWith('al/')){view='album';nav='explore'}else if(h.startsWith('f/')){view='friend';nav='friends'}
   else if(view==='start'||view==='vibe'||view==='data'||view==='connect')nav=view==='vibe'?'overview':'';
   else if(view==='wrapped')nav='overview';
-  else if(view==='me')nav='friends';
+  else if(view==='me')nav='me';
   else if(view==='saved')nav='history';
   $$('#nav a').forEach(a=>a.getAttribute('href')==='#'+nav?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  const g=$('.gear');if(g)g.classList.toggle('on',['data','start','vibe','connect'].includes(view));
+  const g=$('.gear');if(g){const on=['data','start','vibe','connect'].includes(view);g.classList.toggle('on',on);on?g.setAttribute('aria-current','page'):g.removeAttribute('aria-current')}
+  paintMeBtn(view==='me');
   $('#demo').hidden=!META.demo;
   $('#fresh').textContent=P.length?'Through '+fmtDay(IDX.last):'';
   const needsData=!['data','start','vibe','friends','friend','now','connect','me','saved'].includes(view);
@@ -49,4 +50,35 @@ addEventListener('hashchange',()=>{render();if(location.hash!==lastView)scrollTo
         if(w.state==='installed'&&navigator.serviceWorker.controller)toast('A new version of Crossfade is ready',{label:'Reload',fn:()=>location.reload()})})});
     }).catch(()=>{});
   }
+})();
+
+/* ---------- top + bottom bars ---------- */
+// Profile button next to the settings gear: your photo once you have one, otherwise a person icon.
+function paintMeBtn(cur){
+  const b=$('#meBtn'),av=$('#meAv');if(!b||!av)return;
+  const signed=!!(typeof USER!=='undefined'&&USER&&typeof PROFILE!=='undefined'&&PROFILE);
+  b.href=signed?'#me':'#friends';b.setAttribute('aria-label',signed?'Your profile':'Sign in');
+  b.querySelector('.me-l').textContent=signed?'Profile':'Sign in';
+  cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  const url=signed&&PROFILE.avatar_url||'';
+  if(av.dataset.url!==url){av.dataset.url=url;
+    av.innerHTML=url?`<img src="${esc(url)}" alt="">`:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 20.5c1.2-4 4.3-6 8-6s6.8 2 8 6"/></svg>'}
+}
+// As you scroll the bars turn to frosted glass; scrolling down lets them drift out of the way, scrolling up brings them back.
+(()=>{
+  const root=document.documentElement,hdr=$('#top');let lastY=scrollY,acc=0,ticking=false;
+  const setH=()=>{if(hdr)root.style.setProperty('--hdr-h',hdr.offsetHeight+'px')};
+  setH();if(hdr&&'ResizeObserver' in window)new ResizeObserver(setH).observe(hdr);
+  const update=()=>{ticking=false;const y=Math.max(0,scrollY),dy=y-lastY;lastY=y;
+    root.classList.toggle('scrolled',y>6);
+    if(y<90){acc=0;root.classList.remove('drift');return}
+    acc=(Math.sign(dy)===Math.sign(acc)?acc:0)+dy; // needs a deliberate scroll, not a jitter
+    if(acc>40)root.classList.add('drift');else if(acc<-24)root.classList.remove('drift');
+    // reaching the bottom of the page brings the bars back
+    if(innerHeight+y>=document.documentElement.scrollHeight-4)root.classList.remove('drift');
+  };
+  addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(update)}},{passive:true});
+  // keyboard users: anything focused in a bar brings it back
+  for(const el of [hdr,$('#nav')])el&&el.addEventListener('focusin',()=>root.classList.remove('drift'));
+  addEventListener('hashchange',()=>{root.classList.remove('drift');acc=0});
 })();

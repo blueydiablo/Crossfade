@@ -16,13 +16,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=45">
+<link rel="stylesheet" href="app.css?v=46">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div id="ambient" aria-hidden="true"></div>
 <div id="demo" class="banner" hidden>You're looking at demo data. <button class="sm" id="demoExit" style="min-height:30px;margin-left:8px">Exit demo</button></div>
-<header><div class="bar">
+<header id="top"><div class="bar">
   <a class="brand" href="#now"><i></i>Crossfade</a><span class="tape" aria-hidden="true">SIDE A · LIVE</span>
   <nav id="nav" aria-label="Sections">
     <a href="#now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Now</a>
@@ -32,36 +32,39 @@
     <a href="#history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/></svg>Library</a>
     <a href="#friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M15.5 14.6c2.6-.3 4.9 1.2 5.8 4.4"/></svg>Friends</a>
   </nav>
+  <div class="hdr-acts">
+  <a class="me-btn" id="meBtn" href="#me" aria-label="Your profile"><span class="me-av" id="meAv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 20.5c1.2-4 4.3-6 8-6s6.8 2 8 6"/></svg></span><span class="me-l">Profile</span></a>
   <a class="gear" href="#data" aria-label="Data and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </div>
   <span class="hdr-note" id="fresh"></span>
 </div></header>
 <main id="main"><section class="band"><div class="wrap"><h1>Loading your listening history…</h1></div></section></main>
 <div id="mini" class="mini" hidden></div>
 <div id="toast" class="toast" hidden></div>
 
-<script src="jszip.min.js?v=45"></script>
-<script src="papaparse.min.js?v=45"></script>
-<script src="core.js?v=45"></script>
-<script src="sources.js?v=45"></script>
-<script src="art.js?v=45"></script>
-<script src="theme.js?v=45"></script>
-<script src="views.js?v=45"></script>
-<script src="pages.js?v=45"></script>
-<script src="story.js?v=45"></script>
-<script src="onboard.js?v=45"></script>
-<script src="config.js?v=45"></script>
-<script src="supabase.js?v=45"></script>
-<script src="account.js?v=45"></script>
-<script src="friends.js?v=45"></script>
-<script src="live.js?v=45"></script>
-<script src="livehub.js?v=45"></script>
-<script src="now.js?v=45"></script>
-<script src="discover.js?v=45"></script>
-<script src="data.js?v=45"></script>
-<script src="profile.js?v=45"></script>
-<script src="artist.js?v=45"></script>
-<script src="library.js?v=45"></script>
-<script src="main.js?v=45"></script>
+<script src="jszip.min.js?v=46"></script>
+<script src="papaparse.min.js?v=46"></script>
+<script src="core.js?v=46"></script>
+<script src="sources.js?v=46"></script>
+<script src="art.js?v=46"></script>
+<script src="theme.js?v=46"></script>
+<script src="views.js?v=46"></script>
+<script src="pages.js?v=46"></script>
+<script src="story.js?v=46"></script>
+<script src="onboard.js?v=46"></script>
+<script src="config.js?v=46"></script>
+<script src="supabase.js?v=46"></script>
+<script src="account.js?v=46"></script>
+<script src="friends.js?v=46"></script>
+<script src="live.js?v=46"></script>
+<script src="livehub.js?v=46"></script>
+<script src="now.js?v=46"></script>
+<script src="discover.js?v=46"></script>
+<script src="data.js?v=46"></script>
+<script src="profile.js?v=46"></script>
+<script src="artist.js?v=46"></script>
+<script src="library.js?v=46"></script>
+<script src="main.js?v=46"></script>
 <script>setTimeout(function(){var m=document.getElementById('main');if(!m||!/Loading your listening history/.test(m.textContent))return;
 m.innerHTML='<section class="band"><div class="wrap"><h1>Crossfade didn\'t finish loading</h1><p class="lede">Your browser probably kept part of an older version. This clears it (your music data stays).</p><p><button id="cfFix" class="on">Fix and reload</button></p></div></section>';
 document.getElementById('cfFix').onclick=async function(){try{if(navigator.serviceWorker){var rs=await navigator.serviceWorker.getRegistrations();for(var i=0;i<rs.length;i++)await rs[i].unregister()}if(window.caches){var ks=await caches.keys();for(var j=0;j<ks.length;j++)await caches.delete(ks[j])}}catch(e){}location.reload()}},8000)</script>

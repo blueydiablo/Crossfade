@@ -54,7 +54,7 @@ function viewFriends(){
   const me=P.length?buildSummary():null;
   main.innerHTML=`<section class="band"><div class="wrap">
     <div class="wtitle" style="margin-top:0"><div><h1>Friends</h1><p class="note" style="margin:6px 0 0">You're <b>@${esc(PROFILE.username)}</b></p></div>
-      <div class="chips"><a class="btn" href="#me">Your profile</a><button id="invite">Invite someone</button></div></div>
+      <div class="chips"><button id="invite">Invite someone</button></div></div>
     <form id="addF" class="inline" style="max-width:520px;margin-top:18px"><input id="addU" placeholder="Add a friend by username" autocapitalize="off" autocomplete="off"><button class="on">Send request</button></form>
     <div id="frbox" style="margin-top:22px"><p class="note">Loading friends…</p></div>
   </div></section>`;
