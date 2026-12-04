@@ -8,7 +8,7 @@ function signInCard(){
   if(!hasAccounts())return `<div class="card"><h2>Accounts aren't set up on this site</h2><p class="sub">Crossfade still works fully on this device.</p></div>`;
   const up=SIGN.mode==='up';
   return `<div class="card signin"><h2>${up?'Create your account':'Sign in'}</h2>
-    <p class="sub">Your full history syncs privately between your devices; friends only ever see a summary (top artists and songs, hours, and your vibe).</p>
+    <p class="sub">Your history syncs privately between your devices. Friends only see a summary: top artists and songs, hours, and your vibe.</p>
     <form id="sForm" class="ctl" style="margin:0">
       <label class="f"><b>Email</b><input type="email" id="sE" name="email" autocomplete="email" required value="${esc(SIGN.email)}"></label>
       <label class="f"><b>Password</b><input type="password" id="sP" name="password" autocomplete="${up?'new-password':'current-password'}" required minlength="8" placeholder="${up?'At least 8 characters':''}"></label>

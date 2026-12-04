@@ -1,7 +1,7 @@
 {
   "name": "Crossfade",
   "short_name": "Crossfade",
-  "description": "Your Spotify, Apple Music, ListenBrainz and Last.fm history in one place, plus unbiased music discovery.",
+  "description": "Spotify + Apple Music, tracked together: one live history, unbiased discovery, and friends.",
   "start_url": "./#overview",
   "scope": "./",
   "display": "standalone",

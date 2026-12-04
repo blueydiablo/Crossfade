@@ -386,3 +386,35 @@ nav a[aria-current=page]{background:var(--acc);color:#0b0b0c}
 .brand i{display:block;width:34px;height:18px;border-radius:9px;background:linear-gradient(90deg,var(--sp),var(--am));flex:none}
 
 @media(max-width:420px){.tape-long{display:none}}
+
+/* the Spotify ↔ Apple Music graph */
+.graph{position:relative}
+.g-ctl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.g-ctl .chips{gap:4px}
+.g-plot{position:relative;touch-action:pan-y}.g-plot svg{display:block;width:100%;height:auto;cursor:crosshair}
+.g-tip{position:absolute;top:6px;z-index:2;pointer-events:none;background:var(--card);border:1px solid var(--line);padding:8px 10px;font:12px var(--mono);display:flex;flex-direction:column;gap:3px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.g-tip[hidden]{display:none}.g-tip b{font-weight:600;color:var(--ink)}.g-tip i{display:inline-block;width:9px;height:9px;margin-right:6px}
+.g-leg{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13px}.g-leg b{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}.g-leg em{font:12px var(--mono);font-style:normal;color:var(--mute);margin-left:4px}
+
+/* brand: the green-to-red crossfade, everywhere */
+header{border-bottom:0}
+header::after{content:"";display:block;height:3px;background:linear-gradient(90deg,var(--sp),var(--am))}
+.brand{background:linear-gradient(90deg,var(--sp) 0%,#9fe3b5 35%,#ffb3bd 65%,var(--am) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand i{background:linear-gradient(90deg,var(--sp),var(--am))}
+.duo{font:600 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;margin:0 0 10px}.duo .sp{color:var(--sp)}.duo .am{color:var(--am)}.duo i{font-style:normal;color:var(--mute);margin:0 4px}
+.disclaimer.warn{border-color:var(--am);background:color-mix(in srgb,var(--am) 10%,transparent)}
+
+.wperiods{display:grid;gap:8px;margin-bottom:6px}
+.wp-row{display:flex;gap:10px;align-items:center;min-width:0}
+.wp-lab{font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);width:58px;flex:none}
+.wp-row .chips{flex:1;min-width:0}
+
+/* Discover: tune panel */
+.tune{margin-top:18px}
+.tune-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.tune-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px 28px}
+.knob{display:flex;flex-direction:column;gap:6px;min-width:0}
+.knob b{font-size:15px}
+.knob input[type=range]{width:100%;accent-color:var(--acc);min-height:32px;padding:0;border:0}
+.knob .ends{display:flex;justify-content:space-between;gap:8px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.knob .cap{font-size:13px;color:var(--ink)}

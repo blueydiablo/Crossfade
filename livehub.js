@@ -190,9 +190,10 @@ function appleFsCard(lbLast){const apLast=(()=>{for(let i=P.length-1;i>=0;i--)if
         <li><b>Enter your ListenBrainz username here:</b></li></ol>
       <div class="inline" style="max-width:460px"><input id="cLb" placeholder="ListenBrainz username" autocapitalize="off" value="${esc(prefs.lbUser||'')}"><button class="sm on" id="cLbSave">Save</button></div>
       <p class="note">Keep your token private; it works like a password for your ListenBrainz account.</p>
-      <p class="note">Crossfade also watches your ListenBrainz “playing now” every minute and saves each song you listen to for a minute or more, even if FastScrobbler never sends it as finished. So your history fills in as long as “playing now” shows up.</p>
+      <p class="note">Crossfade saves each song FastScrobbler shows as playing once you’ve listened for about a minute, even if the app never reports it as finished.</p>
+      <div class="disclaimer warn"><b>Keep FastScrobbler open.</b> Leave it running in the background (don't swipe it away), or your Apple Music plays won't make it here. Why? Apple, in its infinite wisdom, won't let other apps or websites see what you're listening to, unless you pay them $99 a year for a peek. So FastScrobbler has to stay awake and take notes, like a friend at the show writing down the setlist on a napkin. Spotify, by comparison, just tells us. Your move, Apple.</div>
       <details class="adv"><summary>Tips for reliable tracking</summary><ul class="steps">
-        <li>You don't need to keep FastScrobbler open. It works in the background and catches up on missed plays later.</li>
+        <li>Keep FastScrobbler running in the background. It's the only way Apple Music plays get through.</li>
         <li>Don't swipe FastScrobbler away in the app switcher; that stops it until you open it again.</li>
         <li>If plays look behind, open FastScrobbler for a moment to make it catch up.</li>
         <li>Use only one scrobbler app at a time, or plays may be counted twice.</li>
@@ -204,7 +205,7 @@ function viewConnect(){
   const lbLast=RAW.B.length?RAW.B.at(-1).t:0;
   const iphoneNote='On iPhone, do this in Safari (not the Home Screen app); you\'re sent back here once you approve.';
   main.innerHTML=`<section class="band"><div class="wrap narrow">
-    <h1>Connections</h1><p class="lede">Crossfade works with Spotify and Apple Music. Connect once and your plays stream in by themselves, on every device you use.</p>
+    <h1>Connections</h1><p class="lede">Connect once and your Spotify and Apple Music plays stream in by themselves, on every device.</p>
     ${!signed?`<div class="card" style="margin-top:20px"><h2>Sign in first</h2><p class="sub">Connections belong to your Crossfade account, so they work on every device.</p><a class="btn on" href="#friends">Sign in or create an account</a></div>`:`
     <div class="card conn" style="margin-top:20px"><div class="conn-h"><span class="logo" style="background:#1db954">S</span><div><h2>Spotify</h2><p class="sub">Direct to Crossfade. Checked every minute, even with Crossfade closed. Only Spotify plays.</p></div></div>
       ${sp?`<p><span class="pill ok">Connected${sp.spotify_name?` as ${esc(sp.spotify_name)}`:''}</span> ${sp.status==='reconnect'?'<span class="err">Spotify needs you to reconnect.</span>':''} <span class="note">${sp.last_played_at?`Latest play synced ${esc(ago(Date.parse(sp.last_played_at)))}`:''}</span></p>

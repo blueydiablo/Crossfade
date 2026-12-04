@@ -98,7 +98,7 @@ async function findArtists(){
   jobs.push((async()=>{try{for(const c of await weeklyPicks())add('weekly',c,c.match,{note:'Picked for you this week'})}catch(e){}tick()})());
   jobs.push((async()=>{try{for(const c of friendPicks())add('friends',c,c.match,{note:`Big in ${c.who}'s rotation`})}catch(e){}tick()})());
   await Promise.all(jobs);
-  if(!C.size){D.err='Nothing new turned up this time. Try again in a few minutes, or lower “Already know them”.';return}
+  if(!C.size){D.err='Nothing new turned up this time. Try again in a few minutes, or slide “Hide artists you’ve played” to the right.';return}
   // each signal is scaled to its own strongest pick, then blended; agreement between signals is rewarded
   const mx={};for(const o of C.values())for(const [k,v] of Object.entries(o.by))mx[k]=Math.max(mx[k]||0,v);
   for(const o of C.values()){const ks=Object.keys(o.by);o.n=ks.length;o.raw=ks.reduce((s,k)=>s+SIG[k]*o.by[k]/(mx[k]||1),0)*(1+.35*(ks.length-1))}
@@ -161,8 +161,8 @@ async function runDiscover(mode){if(D.busy)return;D.busy=true;D.mode=mode;D.err=
   D.busy=false;render()}
 
 function viewDiscover(){
-  const hlLabel=()=>+prefs.hl>=10?'All years count equally':`Listening from ${prefs.hl} yr ago counts half`;
-  const popLabel=()=>+prefs.pop<.15?'Popularity doesn\'t matter':+prefs.pop<.5?'Lean away from huge names':+prefs.pop<.8?'Favour smaller artists':'Dig deep underground';
+  const hlLabel=()=>+prefs.hl<=1?'Mostly what you’ve played this past year':+prefs.hl<=3?'Leans on your last few years':+prefs.hl<10?'A blend of recent and older favourites':'Your whole history counts equally';
+  const popLabel=()=>+prefs.pop<.15?'Anything goes, famous or not':+prefs.pop<.5?'A mix, leaning away from the biggest names':+prefs.pop<.8?'Mostly smaller artists':'Deep underground only';
   const now=Date.now(),redis=[...IDX.art].filter(([k,o])=>k!=='?'&&o.last<now-365*DAY).sort((x,y)=>y[1].ms-x[1].ms).slice(0,24);
   const all=agg(),oldT=[...all.T.values()].filter(o=>o.n>=10&&o.last<now-540*DAY&&!o.k.startsWith('?')).sort((a,b)=>b.n-a.n).slice(0,24);
   const shown=(D.recs||[]).filter(c=>!prefs.nopes.includes(c.name)&&!prefs.likes.includes(c.name)).slice(0,36);
@@ -174,18 +174,23 @@ function viewDiscover(){
     <div class="chips scroll" style="margin-top:18px">${modes.map(([m,l])=>`<button class="${D.mode===m?'on':''}" data-run="${m}" ${D.busy?'disabled':''}>${l}</button>`).join('')}</div>
     ${D.busy?`<div class="prog" id="prog"><i></i></div><p class="note" id="phase">${esc(D.phase)}</p>`:''}
     ${D.err?`<p style="color:var(--am);font-weight:600">${esc(D.err)}</p>`:''}
-    ${D.mode==='artists'||!D.mode?`<div class="ctl">
-      <label class="f"><b>Freshness</b><input type="range" id="dHL" min="0.5" max="10" step="0.5" value="${prefs.hl}"><span id="dHLl">${hlLabel()}</span></label>
-      <label class="f"><b>Popularity</b><input type="range" id="dPop" min="0" max="1" step="0.05" value="${prefs.pop}"><span id="dPopl">${popLabel()}</span></label>
-      <label class="f"><b>Seed artists: <span id="dSl">${prefs.seeds}</span></b><input type="range" id="dS" min="10" max="80" step="5" value="${prefs.seeds}"><span>How many of your top artists to branch out from</span></label>
-      <label class="f"><b>“Already know them” after <span id="dKl">${prefs.known}</span> plays</b><input type="range" id="dK" min="1" max="20" step="1" value="${prefs.known}"><span>Artists below this still count as new</span></label>
+    ${D.mode==='artists'||!D.mode?`<div class="card tune">
+      <div class="tune-h"><h2>Tune your finds</h2><button class="sm" id="dReset">Reset</button></div>
+      <div class="tune-grid">
+        <label class="knob"><b>How adventurous?</b><input type="range" id="dPop" min="0" max="1" step="0.05" value="${prefs.pop}"><span class="ends"><span>Familiar names</span><span>Deep cuts</span></span><span class="cap" id="dPopl">${popLabel()}</span></label>
+        <label class="knob"><b>Based on your…</b><input type="range" id="dHL" min="0.5" max="10" step="0.5" value="${prefs.hl}"><span class="ends"><span>Recent taste</span><span>All-time taste</span></span><span class="cap" id="dHLl">${hlLabel()}</span></label>
+        <label class="knob"><b>Start from your top <span id="dSl">${prefs.seeds}</span> artists</b><input type="range" id="dS" min="10" max="80" step="5" value="${prefs.seeds}"><span class="ends"><span>Core favourites</span><span>Wider net</span></span></label>
+        <label class="knob"><b>Hide artists you’ve played <span id="dKl">${prefs.known}</span>+ times</b><input type="range" id="dK" min="1" max="20" step="1" value="${prefs.known}"><span class="ends"><span>Only brand-new</span><span>Allow some you know</span></span></label>
+      </div>
+      <p class="note" style="margin:12px 0 0">Adventurousness updates instantly. The rest apply next time you tap New artists.</p>
     </div>
     <details><summary>How it picks</summary><p class="note">Your top artists are weighted by how much you play them, with recent listening counting more, artists you're into right now and at this time of day counting extra, and artists you often skip counting less. From them, Crossfade follows several threads at once: who real listeners play alongside them, who shares members or collaborators, who influenced them and who they inspired, picks made for you this week, and what your friends love. Artists that several threads agree on rise to the top. Anything you already know, or marked “Not for me”, is left out, and the Popularity dial pushes huge names down.</p></details>`:''}
   </div></section>
   <section class="band" style="padding-top:0"><div class="wrap">${discoverResults(shown,redis,oldT,canSongs)}</div></section>`;
   const sl=(id,key,fn)=>{const el=$(id);if(el)el.oninput=e=>{prefs[key]=+e.target.value;fn&&fn();savePrefs()}};
   sl('#dHL','hl',()=>$('#dHLl').textContent=hlLabel());sl('#dS','seeds',()=>$('#dSl').textContent=prefs.seeds);sl('#dK','known',()=>$('#dKl').textContent=prefs.known);
-  sl('#dPop','pop',()=>$('#dPopl').textContent=popLabel());const dp=$('#dPop');if(dp)dp.onchange=()=>{rescore();render()};
+  sl('#dPop','pop',()=>$('#dPopl').textContent=popLabel());
+  const rs=$('#dReset');if(rs)rs.onclick=()=>{Object.assign(prefs,{hl:2,pop:.4,seeds:40,known:3});savePrefs();rescore();render()};const dp=$('#dPop');if(dp)dp.onchange=()=>{rescore();render()};
   $$('[data-run]').forEach(b=>b.onclick=()=>{const m=b.dataset.run;D.err='';
     if(m==='redis'||(m==='unheard'&&!canSongs)){D.mode=m;D.unheard=m==='unheard'?null:D.unheard;render();return}
     const have=(m==='artists'&&D.recs?.length)||(m==='releases'&&D.releases)||(m==='unheard'&&D.unheard?.length);

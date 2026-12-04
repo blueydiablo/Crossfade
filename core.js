@@ -4,7 +4,7 @@
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAY=864e5, YEAR=365.25*DAY, EST=210000; // EST: assumed length of a scrobble with no duration
-const SRC={S:{n:'Spotify',c:'var(--sp)'},A:{n:'Apple Music',c:'var(--am)'},X:{n:'Crossfade Live',c:'var(--cx)'},B:{n:'ListenBrainz',c:'var(--lb)'}};
+const SRC={S:{n:'Spotify',c:'var(--sp)'},A:{n:'Apple Music',c:'var(--am)'},X:{n:'Crossfade Live',c:'var(--cx)'},B:{n:'ListenBrainz',c:'var(--am)'}};
 const SRCS=['S','A','X','B'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fmtN=n=>Math.round(n).toLocaleString();
@@ -81,10 +81,19 @@ function rebuild(){
   for(const s of ['S','A'])for(const p of RAW[s]){if(p.ms!=null&&p.ms<minMs){short.push(p.t);continue}push(p,s)}
   // Crossfade Live plays (Spotify sync) come next, then ListenBrainz (Apple Music); each skips plays already counted
   // Live plays are shown under the platform they were played on (Apple Music or Spotify), however they arrived.
-  const plat=(p,s)=>p.v==='Apple Music'?'A':p.v==='Spotify'?'S':s;
-  const keptX=[];for(const p of RAW.X){if(isDup(p)){dup.X++;continue}push(p,plat(p,'X'));keptX.push(p)}
+  // Every play belongs to Spotify or Apple Music. Plays that don't say which (e.g. old imported history)
+  // go to the platform you mostly used that month; with nothing known that month, to Spotify before
+  // your first known Apple Music play and Apple Music after it.
+  const known=new Map();let firstA=Infinity;
+  const note=(t,k)=>{const d=new Date(t),mk=d.getFullYear()*12+d.getMonth();let m=known.get(mk);if(!m)known.set(mk,m={S:0,A:0});m[k]++;if(k==='A'&&t<firstA)firstA=t};
+  for(const p of RAW.S)note(p.t,'S');for(const p of RAW.A)note(p.t,'A');
+  for(const r of [RAW.X,RAW.B])for(const p of r){if(p.v==='Apple Music')note(p.t,'A');else if(p.v==='Spotify')note(p.t,'S')}
+  const plat=p=>{if(p.v==='Apple Music')return 'A';if(p.v==='Spotify')return 'S';
+    const d=new Date(p.t),m=known.get(d.getFullYear()*12+d.getMonth());if(m&&(m.S||m.A))return m.S>m.A?'S':'A';
+    return firstA<Infinity&&p.t<firstA?'S':'A'};
+  const keptX=[];for(const p of RAW.X){if(isDup(p)){dup.X++;continue}push(p,plat(p));keptX.push(p)}
   if(keptX.length&&RAW.B.length){for(const p of keptX)addT(normT(p.k),p.t);sortAll()}
-  for(const p of RAW.B){if(isDup(p)){dup.B++;continue}push(p,plat(p,'B'))}
+  for(const p of RAW.B){if(isDup(p)){dup.B++;continue}push(p,plat(p))}
   out.sort((x,y)=>x.t-y.t);P=out;NAMES.clear();_player=null;
   for(const [k,m] of nameCount){let best='',n=-1;for(const [d,c] of m)if(c>n){n=c;best=d}NAMES.set(k,best)}
   const art=new Map(),played=new Set(),months=new Map(),years=new Set();
@@ -97,8 +106,8 @@ function rebuild(){
   short.sort((x,y)=>x-y);
   // a platform switch is only shown when the data shows one: one service stops around when the other starts
   const span=r=>r.length?[r.reduce((m,p)=>p.t<m?p.t:m,Infinity),r.reduce((m,p)=>p.t>m?p.t:m,0)]:null;
-  const sS=span(RAW.S),sA=span(RAW.A);let sw=null;
-  if(sS&&sA&&RAW.S.length>100&&RAW.A.length>100){
+  const pS=P.filter(p=>p.s==='S'),pA=P.filter(p=>p.s==='A'),sS=span(pS),sA=span(pA);let sw=null;
+  if(sS&&sA&&pS.length>100&&pA.length>100){
     if(sA[0]>sS[0]&&sS[1]<sA[0]+60*DAY)sw={t:sA[0],to:'Apple Music'};else if(sS[0]>sA[0]&&sA[1]<sS[0]+60*DAY)sw={t:sS[0],to:'Spotify'}}
   IDX={art,played,months,short,dup,years:[...years].sort(),first:P[0]?.t,last:P.at(-1)?.t,switchT:sw?.t||null,switchTo:sw?.to||'',
        unknownA:RAW.A.filter(p=>!p.a&&!prefs.fixes[fixKey(p.k,p.b)]).length};

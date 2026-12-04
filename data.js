@@ -7,7 +7,7 @@ function srcStatus(s){const r=RAW[s];if(!r.length)return '<span class="note">Not
 
 function viewData(){
   main.innerHTML=`<section class="band"><div class="wrap">
-    <h1>Bring in your history</h1><p class="lede">Drop export zips exactly as they arrive (Spotify, Apple, or a ListenBrainz export of your Apple Music plays) or a Crossfade backup. Re-importing a source replaces its old data.</p>
+    <h1>Bring in your history</h1><p class="lede">Drop your Spotify or Apple data downloads here, exactly as they arrive. Re-importing replaces the old copy.</p>
     <label class="drop" id="drop" style="margin-top:20px"><input type="file" id="file" multiple accept=".zip,.json,.jsonl,.csv,.gz"><h2>Drop files here</h2><span class="note">my_spotify_data.zip · Apple Media Services information.zip · listenbrainz_*.zip · crossfade-backup</span><span class="btn on">Choose files</span></label>
     <div class="log" id="log" aria-live="polite">${esc(LOG.join('\n'))||'Waiting for files…'}</div>
     <div class="srcs">
@@ -18,7 +18,7 @@ function viewData(){
         <details><summary>How to get it</summary><ol class="steps"><li>privacy.apple.com → Request a copy of your data</li><li>Tick <b>Apple Media Services information</b>; 1 GB file size is fine</li><li>Usually ready within a week</li><li>Drop the zip(s) here, all parts together</li></ol></details>
         <p class="chips">${RAW.A.length?'<button class="sm" data-clear="A">Remove</button>':''}${IDX.unknownA?`<button class="sm" id="fix">Fix ${fmtN(IDX.unknownA)} plays with no artist</button>`:''}</p></div>
       <div class="card src"><h3><i style="background:var(--lb)"></i>ListenBrainz <span class="pill">Apple Music only</span></h3>
-        <p class="note" style="margin:4px 0 8px">Used only to bring in Apple Music plays (sent there by the FastScrobbler app). Spotify connects directly under <a href="#connect">Connections</a>.</p><p class="note">${srcStatus('B')}</p>
+        <p class="note" style="margin:4px 0 8px">Only for Apple Music: FastScrobbler sends your plays here. Spotify connects directly under <a href="#connect">Connections</a>.</p><p class="note">${srcStatus('B')}</p>
         <div class="ctl" style="margin:10px 0"><label class="f"><b>Username</b><input id="lbUser" autocomplete="off" autocapitalize="off" value="${esc(prefs.lbUser)}" placeholder="your ListenBrainz name"></label>
           <label class="f"><b>Token (optional)</b><input id="lbToken" type="password" autocomplete="off" value="${esc(prefs.lbToken)}" placeholder="unlocks top songs"></label></div>
         <p class="chips"><button class="sm" id="lbSave">Save</button><button class="sm" id="lbSync" ${prefs.lbUser?'':'disabled'}>Sync recent listens</button>${RAW.B.length?'<button class="sm" data-clear="B">Remove</button>':''}</p>
@@ -27,7 +27,7 @@ function viewData(){
   </div></section>
   <section class="band" style="padding-top:0"><div class="wrap cols">
     ${accountCard()}
-    <div class="card"><h2>Backup &amp; other devices</h2><p class="sub">Your data lives only in this browser. Download a backup to keep it safe or to move it to your phone: open Crossfade there and drop the backup file on this page. Keys and tokens are never included.</p>
+    <div class="card"><h2>Backup &amp; other devices</h2><p class="sub">Save a copy of your whole history any time, or move it to another browser. Keys and tokens are never included.</p>
       <p class="chips"><button id="backup" ${P.length?'':'disabled'}>Download backup</button><button id="persist">Keep data on this device</button></p><p class="note" id="persistNote"></p></div>
     <div class="card"><h2>Settings</h2>
       <label class="f"><b>Count a play after <span id="msl">${prefs.minSec}</span> seconds</b><input type="range" id="min" min="0" max="90" step="5" value="${prefs.minSec}"><span>30s matches how Spotify and Apple count streams. Shorter plays are left out everywhere (scrobbles already follow their own rule).</span></label>
@@ -35,7 +35,7 @@ function viewData(){
       <p style="margin-top:16px">${vibeChip()||'<a class="btn sm" href="#vibe">Choose a look</a>'}</p>
       <div class="chips" style="margin-top:12px"><a class="btn" href="#start">Setup guide</a><button id="demoBtn">Load demo data</button><button id="wipe">Erase everything</button></div>
       <p class="note" id="wipeQ" hidden>Erase all imported data, saved artists, keys and settings from this device? <button class="sm" id="wipeY">Yes, erase</button> <button class="sm" id="wipeN">Cancel</button></p>
-      <details><summary>Where your data goes</summary><p class="note">Your history is kept in this browser. When you're signed in, a private copy is saved to your Crossfade account so it's on your other devices; friends only ever see a short summary. Other requests go to Spotify (if connected) and to public music databases, ListenBrainz and MusicBrainz (artist names and IDs, your ListenBrainz username).</p></details></div>
+      <details><summary>Where your data goes</summary><p class="note">Your history lives in this browser and, when you're signed in, syncs privately to your account. Friends only ever see a short summary. Lookups go to Spotify (if connected) and public music databases, using artist names only.</p></details></div>
   </div></section>`;
   bindAccount();
   $('#player').onchange=async e=>{prefs.player=e.target.value;_player=null;await savePrefs();toast('Songs will open in '+playerName())};

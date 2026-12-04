@@ -3,25 +3,74 @@
 
 const main=$('#main');
 const draws=[];const ro=new ResizeObserver(()=>draws.forEach(f=>f()));
-const usedSrc=()=>{const u=new Set();for(const p of P)u.add(p.s);return SRCS.filter(s=>u.has(s))};
+const PLATS=['S','A'];
+const usedSrc=()=>{const u=new Set();for(const p of P)u.add(p.s);return PLATS.filter(s=>u.has(s))};
 const legend=()=>`<div class="legend">${usedSrc().map(s=>`<span><b style="background:${SRC[s].c}"></b>${SRC[s].n}</span>`).join('')}</div>`;
-const segs=(o,max)=>SRCS.map(s=>o.src[s]?`<i style="width:${o.src[s]/max*100}%;background:${SRC[s].c}" title="${SRC[s].n}"></i>`:'').join('');
+const segs=(o,max)=>PLATS.map(s=>o.src[s]?`<i style="width:${o.src[s]/max*100}%;background:${SRC[s].c}" title="${SRC[s].n}"></i>`:'').join('');
 const extLink=(href,text)=>`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
 
+/* The Spotify ↔ Apple Music graph: listening over time, by platform, with ranges, hours/share and tap-to-inspect. */
+const RV={range:'all',mode:'hours'};
+function riverData(range){
+  const now=Date.now();
+  if(range==='all'||range==='5y'){
+    const ms=[...IDX.months.keys()];if(!ms.length)return [];let m0=Math.min(...ms);const m1=Math.max(...ms);
+    if(range==='5y'){const d=new Date();m0=Math.max(m0,d.getFullYear()*12+d.getMonth()-59)}
+    const out=[];for(let m=m0;m<=m1;m++){const v=IDX.months.get(m)||{},d=new Date(Math.floor(m/12),m%12,1);
+      out.push({t:d.getTime(),S:(v.S||0)/36e5,A:(v.A||0)/36e5,label:d.toLocaleDateString(undefined,{month:'long',year:'numeric'}),yr:m%12===0?d.getFullYear():null})}
+    return out;
+  }
+  const weeks=range==='1y'?52:26,start=now-weeks*7*DAY,bins=Array.from({length:weeks},(_,i)=>({t:start+i*7*DAY,S:0,A:0}));
+  for(let i=P.length-1;i>=0&&P[i].t>=start;i--){const p=P[i],b=bins[Math.min(weeks-1,Math.floor((p.t-start)/(7*DAY)))];if(p.s==='S'||p.s==='A')b[p.s]+=msOf(p)/36e5}
+  let lastM=-1;for(const b of bins){const d=new Date(b.t);b.label='Week of '+d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+    if(d.getMonth()!==lastM){b.mo=d.toLocaleDateString(undefined,{month:'short'});lastM=d.getMonth()}}
+  return bins;
+}
 function river(el){
-  const ms=[...IDX.months.keys()];if(!ms.length)return;const m0=Math.min(...ms),m1=Math.max(...ms);
-  const draw=()=>{const W=el.clientWidth,H=el.clientHeight,narrow=W<520,pad={l:narrow?30:40,r:6,t:16,b:24},n=m1-m0+1,bw=(W-pad.l-pad.r)/n;
-    let max=0;for(const v of IDX.months.values())max=Math.max(max,SRCS.reduce((t,k)=>t+(v[k]||0),0));max=max/36e5||1;
-    const step=max>160?80:max>80?40:max>40?20:max>20?10:5,y=h=>H-pad.b-(h/max)*(H-pad.t-pad.b);let s='';
-    for(let g=0;g<=max;g+=step)s+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${pad.l-6}" y="${y(g)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${g}h</text>`;
-    const yrs=Math.ceil(n/12),every=narrow?(yrs>8?3:2):(yrs>14?2:1);
-    for(let i=0;i<n;i++){const v=IDX.months.get(m0+i)||{S:0,A:0,X:0,B:0};let acc=0;const x=pad.l+i*bw;
-      const label=new Date(Math.floor((m0+i)/12),(m0+i)%12,1).toLocaleDateString(undefined,{month:'short',year:'numeric'});
-      for(const k of SRCS){const h=v[k]/36e5;if(!h)continue;s+=`<rect x="${x+.3}" y="${y(acc+h)}" width="${Math.max(bw-.6,.8)}" height="${y(acc)-y(acc+h)}" fill="${SRC[k].c}"><title>${esc(label)}: ${h.toFixed(1)} h on ${SRC[k].n}</title></rect>`;acc+=h}
-      const yr=Math.floor((m0+i)/12);if((m0+i)%12===0&&yr%every===0)s+=`<text x="${x}" y="${H-6}" font-size="11" fill="var(--mute)">${narrow?"'"+String(yr).slice(2):yr}</text>`}
-    if(IDX.switchT){const d=new Date(IDX.switchT),i=d.getFullYear()*12+d.getMonth()-m0,x=pad.l+i*bw,right=x<W*.45;
-      s+=`<line x1="${x}" x2="${x}" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${right?x+6:x-6}" y="${pad.t+8}" text-anchor="${right?'start':'end'}" font-size="12" font-weight="600" fill="var(--ink)">${esc(narrow?IDX.switchTo:'Switched to '+IDX.switchTo)}</text>`}
-    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hours listened per month, by source">${s}</svg>`};
+  el.className='graph';
+  const draw=()=>{
+    const data=riverData(RV.range),share=RV.mode==='share',W=el.clientWidth||600,narrow=W<560,H=narrow?230:320;
+    const pad={l:narrow?34:44,r:8,t:14,b:26},n=data.length;
+    const ranges=[['all','All time'],['5y','5 yrs'],['1y','12 mo'],['6m','6 mo']];
+    const totS=data.reduce((s,d)=>s+d.S,0),totA=data.reduce((s,d)=>s+d.A,0),tot=totS+totA||1;
+    let svg='';
+    if(n>1){
+      const val=d=>{const t=d.S+d.A;return share?(t?{S:d.S/t*100,A:d.A/t*100}:null):{S:d.S,A:d.A}};
+      const V=data.map(val);let max=share?100:Math.max(1,...V.map(v=>v?v.S+v.A:0));
+      const step=share?25:(max>160?80:max>80?40:max>40?20:max>20?10:max>8?4:max>4?2:1);if(!share)max=Math.ceil(max/step)*step;
+      const x=i=>pad.l+i*(W-pad.l-pad.r)/(n-1),y=v=>H-pad.b-(v/max)*(H-pad.t-pad.b);
+      for(let g=0;g<=max+1e-9;g+=step)svg+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)" stroke-dasharray="${g?'2 4':''}"/><text x="${pad.l-6}" y="${y(g)+4}" text-anchor="end" font-size="11" font-family="var(--mono)" fill="var(--mute)">${g}${share?'%':'h'}</text>`;
+      const pts=(f)=>V.map((v,i)=>`${x(i).toFixed(1)},${y(v?f(v):0).toFixed(1)}`);
+      const sTop=pts(v=>v.S),aTop=pts(v=>v.S+v.A),base=V.map((v,i)=>`${x(i).toFixed(1)},${y(0).toFixed(1)}`);
+      svg+=`<defs><linearGradient id="gS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sp)" stop-opacity=".95"/><stop offset="1" stop-color="var(--sp)" stop-opacity=".55"/></linearGradient>
+        <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--am)" stop-opacity=".95"/><stop offset="1" stop-color="var(--am)" stop-opacity=".55"/></linearGradient></defs>`;
+      svg+=`<polygon fill="url(#gS)" points="${sTop.join(' ')} ${base.slice().reverse().join(' ')}"/>`;
+      svg+=`<polygon fill="url(#gA)" points="${aTop.join(' ')} ${sTop.slice().reverse().join(' ')}"/>`;
+      svg+=`<polyline fill="none" stroke="var(--am)" stroke-width="2" points="${aTop.join(' ')}"/><polyline fill="none" stroke="var(--sp)" stroke-width="2" points="${sTop.join(' ')}"/>`;
+      // x labels
+      const yrs=data.filter(d=>d.yr).length,every=yrs>(narrow?6:12)?2:1;let k=0;
+      data.forEach((d,i)=>{const lab=d.yr?(k++%every===0?(narrow?"'"+String(d.yr).slice(2):d.yr):''):(d.mo&&(!narrow||i%2===0)?d.mo:'');if(lab)svg+=`<text x="${x(i)}" y="${H-6}" font-size="11" font-family="var(--mono)" fill="var(--mute)" text-anchor="middle">${lab}</text>`});
+      // platform switch marker
+      if(IDX.switchT&&IDX.switchT>=data[0].t&&IDX.switchT<=data[n-1].t+31*DAY){let i=0;while(i<n-1&&data[i+1].t<=IDX.switchT)i++;const sx=x(i),right=sx<W*.55;
+        svg+=`<line x1="${sx}" x2="${sx}" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${right?sx+6:sx-6}" y="${pad.t+10}" text-anchor="${right?'start':'end'}" font-size="11" font-family="var(--mono)" fill="var(--ink)">${esc((narrow?'→ ':'SWITCHED TO ')+IDX.switchTo.toUpperCase())}</text>`}
+      svg+=`<line id="gCur" x1="0" x2="0" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/>`;
+      el._geo={x,n,pad,W,V,share};
+    }
+    el.innerHTML=`<div class="g-ctl"><div class="chips">${ranges.map(([k,l])=>`<button class="sm ${RV.range===k?'on':''}" data-rv="${k}">${l}</button>`).join('')}</div>
+      <div class="chips"><button class="sm ${!share?'on':''}" data-rm="hours">Hours</button><button class="sm ${share?'on':''}" data-rm="share">Share %</button></div></div>
+      <div class="g-plot">${n>1?`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Listening per ${RV.range==='1y'||RV.range==='6m'?'week':'month'}, Spotify vs Apple Music">${svg}</svg><div class="g-tip" hidden></div>`:'<p class="note">Not enough listening in this range yet.</p>'}</div>
+      <div class="g-leg"><span><b style="background:var(--sp)"></b>Spotify <em>${fmtN(totS)} h · ${Math.round(totS/tot*100)}%</em></span><span><b style="background:var(--am)"></b>Apple Music <em>${fmtN(totA)} h · ${Math.round(totA/tot*100)}%</em></span></div>`;
+    el.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{RV.range=b.dataset.rv;draw()});
+    el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{RV.mode=b.dataset.rm;draw()});
+    const sv=el.querySelector('svg'),tip=el.querySelector('.g-tip'),cur=el.querySelector('#gCur');
+    if(sv&&el._geo){const show=ev=>{const r=sv.getBoundingClientRect(),g=el._geo,px=(ev.clientX-r.left)*(g.W/r.width);
+        const i=Math.max(0,Math.min(g.n-1,Math.round((px-g.pad.l)/((g.W-g.pad.l-g.pad.r)/(g.n-1))))),d=data[i],t=d.S+d.A;
+        cur.setAttribute('x1',g.x(i));cur.setAttribute('x2',g.x(i));cur.setAttribute('visibility','visible');
+        tip.hidden=false;tip.innerHTML=`<b>${esc(d.label)}</b><span><i style="background:var(--sp)"></i>Spotify ${d.S.toFixed(1)} h${t?` · ${Math.round(d.S/t*100)}%`:''}</span><span><i style="background:var(--am)"></i>Apple Music ${d.A.toFixed(1)} h${t?` · ${Math.round(d.A/t*100)}%`:''}</span>`;
+        const left=g.x(i)/g.W*r.width;tip.style.left=Math.max(4,Math.min(r.width-tip.offsetWidth-4,left-tip.offsetWidth/2))+'px'};
+      sv.addEventListener('pointermove',show);sv.addEventListener('pointerdown',show);
+      sv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){tip.hidden=true;cur.setAttribute('visibility','hidden')}})}
+  };
   draws.push(draw);ro.observe(el);draw();
 }
 const songArt=(artist,track,album,size='sm')=>album?albumArt(artist,album,size):artTile('t',artist,track,size);
@@ -32,8 +81,8 @@ function rows(list,kind){const max=list[0]?.ms||1;return `<ol class="rows">${lis
   const art=kind==='A'?artistArt(o.k,'sm'):kind==='B'?albumArt(artist,o.p.b,'sm'):songArt(artist,o.p.k,o.p.b);
   return `<li class="row art-row"><span class="rk">${i+1}</span>${art}<div class="nm"><b>${t}</b><small>${sub}</small><div class="segs">${segs(o,max)}</div></div><span class="v">${fmtH(o.ms)}${kind!=='A'?`<small>${fmtN(o.n)} plays</small>`:''}</span></li>`}).join('')}</ol>`}
 
-function emptyView(){return `<section class="band"><div class="wrap empty"><h1>Your music, minus the algorithm.</h1>
-  <p class="lede" style="margin-inline:auto">Crossfade merges your Spotify and Apple Music history into one set of stats, then finds new music from open listening data, with no platform deciding what you hear. Everything stays on this device.</p>
+function emptyView(){return `<section class="band"><div class="wrap empty"><p class="duo"><span class="sp">Spotify</span> <i>×</i> <span class="am">Apple Music</span></p><h1>Two apps. One history.</h1>
+  <p class="lede" style="margin-inline:auto">Crossfade tracks Spotify and Apple Music together, live. Your whole listening life in one set of stats, new music no platform is pushing, and taste battles with your friends.</p>
   <div class="chips"><a class="btn on" href="#start">Get started</a><button id="demoBtn">Try it with demo data</button></div></div></section>`}
 
 function recentCard(){
@@ -52,13 +101,13 @@ function viewOverview(){
   const yA=agg({from:new Date(new Date().getFullYear(),0,1).getTime()});
   main.innerHTML=`<section class="band"><div class="wrap">
     <div class="chips" style="margin-bottom:12px">${vibeChip()}<a class="btn sm on" href="#wrapped">Your Wrapped →</a></div><h1>${fmtN(a.ms/36e5)} hours of music since ${esc(fmtD(IDX.first))}</h1>
-    <p class="lede">${fmtN(a.n)} plays of ${fmtN(a.T.size)} songs by ${fmtN(a.A.size)} artists across ${yrs.toFixed(1)} years. Every bar is split by where you actually listened.</p>
-    <div class="fig" id="river" style="margin-top:20px"></div>${legend()}
+    <p class="lede">${fmtN(a.n)} plays of ${fmtN(a.T.size)} songs by ${fmtN(a.A.size)} artists across ${yrs.toFixed(1)} years. Green is Spotify, red is Apple Music. Tap the graph to see any month.</p>
+    <div id="river" style="margin-top:20px"></div>
     <div class="tiles">
       <div class="tile"><small>This year so far</small><strong>${fmtH(yA.ms)}</strong></div>
       <div class="tile"><small>Average per day</small><strong>${Math.round(a.ms/6e4/Math.max(1,(IDX.last-IDX.first)/DAY))} min</strong></div>
       <div class="tile"><small>Skip rate</small><strong>${skipRate(a)}</strong></div>
-      ${SRCS.filter(s=>a.bySrc[s]).map(s=>`<div class="tile"><small>On ${SRC[s].n}</small><strong>${fmtH(a.bySrc[s])}</strong></div>`).join('')}
+      ${PLATS.filter(s=>a.bySrc[s]).map(s=>`<div class="tile"><small>On ${SRC[s].n}</small><strong>${fmtH(a.bySrc[s])}</strong></div>`).join('')}
     </div></div></section>
   <section class="band" style="padding-top:0"><div class="wrap" style="display:grid;gap:clamp(16px,3vw,40px)">
     ${setupCard()}${recentCard()}
@@ -73,24 +122,27 @@ function viewOverview(){
 
 let WY=null;
 function viewWrapped(){
-  const now=Date.now(),opts=[...IDX.years.map(y=>[String(y),String(y)]).reverse(),['last12','Last 12 months']];
-  if(IDX.switchT)opts.push(['apple','Since switching']);
-  if(!WY)WY=String(IDX.years.at(-1));
-  let from,to,title;
-  if(WY==='last12'){from=now-365*DAY;to=Infinity;title='Your last 12 months'}
-  else if(WY==='apple'){from=IDX.switchT;to=Infinity;title='Since you switched to '+IDX.switchTo}
-  else{from=new Date(+WY,0,1).getTime();to=new Date(+WY+1,0,1).getTime();title='Your '+WY+', wrapped'}
+  const now=Date.now();
+  const recent=[['w','This week',7,'Your week'],['1m','This month',30,'Your month'],['3m','3 months',91,'Your last 3 months'],['6m','6 months',182,'Your last 6 months'],['12m','12 months',365,'Your last 12 months']];
+  const years=[...IDX.years].reverse().map(y=>[String(y),String(y)]);if(IDX.switchT)years.push(['apple','Since switching']);
+  if(!WY||WY==='last12')WY='1m';
+  let from,to,title,label;const r=recent.find(x=>x[0]===WY);
+  if(r){from=now-r[2]*DAY;to=Infinity;title=r[3];label=r[1]==='This week'?'The last 7 days':r[1]==='This month'?'The last 30 days':'The last '+r[1]}
+  else if(WY==='apple'){from=IDX.switchT;to=Infinity;title='Since you switched to '+IDX.switchTo;label='Since you switched'}
+  else{from=new Date(+WY,0,1).getTime();to=new Date(+WY+1,0,1).getTime();title='Your '+WY+', wrapped';label='January to December '+WY}
+  const span=Math.min(to,now)-from,unit=span<=32*DAY?'day':span<=120*DAY?'week':'month';
   const a=agg({from,to}),tA=topN(a.A,'ms',10,true),tT=topN(a.T,'ms',10,true),tB=topN(a.B,'ms',5,true);
   const fresh=topN(new Map([...a.A].filter(([k])=>k!=='?'&&IDX.art.get(k).first>=from)),'ms',5);
   const newCount=[...a.A.keys()].filter(k=>k!=='?'&&IDX.art.get(k).first>=from).length;
   const heat=Array.from({length:7},()=>Array(24).fill(0)),mon=new Map(),day=new Map();
   for(let i=lbT(from);i<P.length;i++){const p=P[i];if(p.t>=to)break;const d=new Date(p.t);heat[(d.getDay()+6)%7][d.getHours()]+=msOf(p);
-    const mk=d.getFullYear()*12+d.getMonth();mon.set(mk,(mon.get(mk)||0)+msOf(p));
+    const mk=unit==='day'?Math.floor((p.t-from)/DAY):unit==='week'?Math.floor((p.t-from)/(7*DAY)):d.getFullYear()*12+d.getMonth();mon.set(mk,(mon.get(mk)||0)+msOf(p));
     const dk=p.tk+'@'+d.toDateString();const o=day.get(dk)||{n:0,p,d:p.t};o.n++;day.set(dk,o)}
   let obs=null;for(const o of day.values())if(!obs||o.n>obs.n)obs=o;
   const hmax=Math.max(1,...heat.flat()),mks=[...mon.keys()].sort((x,y)=>x-y),mmax=Math.max(1,...mon.values()),top1=tA[0];
   main.innerHTML=`<section class="band"><div class="wrap">
-    <div class="chips scroll" role="group" aria-label="Period">${opts.map(([v,l])=>`<button class="sm ${v===WY?'on':''}" data-wy="${esc(v)}">${esc(l)}</button>`).join('')}</div>
+    <div class="wperiods"><div class="wp-row"><span class="wp-lab">Recent</span><div class="chips scroll" role="group" aria-label="Recent periods">${recent.map(([v,l])=>`<button class="sm ${v===WY?'on':''}" data-wy="${v}">${l}</button>`).join('')}</div></div>
+      <div class="wp-row"><span class="wp-lab">Years</span><div class="chips scroll" role="group" aria-label="Years">${years.map(([v,l])=>`<button class="sm ${v===WY?'on':''}" data-wy="${esc(v)}">${esc(l)}</button>`).join('')}</div></div></div>
     <div class="wtitle"><h1>${esc(title)}</h1>${a.n?'<button class="go" id="storyBtn">▶ Play your story</button>':''}</div>
     ${a.n?`<div class="wgrid">
       <div class="card"><p class="sub">Minutes listened</p><div class="big">${fmtN(a.ms/6e4)}</div><p class="note">${fmtN(a.n)} plays · ${fmtN(a.A.size)} artists · ${fmtN(a.T.size)} songs · ${skipRate(a,from,to)} skipped</p>
@@ -100,16 +152,18 @@ function viewWrapped(){
         ${obs&&obs.n>2?`<p class="note"><b style="color:var(--ink)">Most obsessive day:</b> ${obs.n} plays of “${esc(obs.p.k)}” on ${esc(fmtDay(obs.d))}</p>`:''}</div>
       <div class="card"><h3>Top artists</h3>${rows(tA,'A')}</div>
       <div class="card"><h3>Top songs</h3>${rows(tT,'T')}</div>
-      <div class="card"><h3>New to you: ${fmtN(newCount)} artists</h3><p class="sub">First-ever plays in this period, ranked by how hard you went.</p>${fresh.length?rows(fresh,'A'):'<p class="note">No new artists here.</p>'}</div>
+      <div class="card"><h3>New to you: ${fmtN(newCount)} artists</h3><p class="sub">First-ever plays in this period.</p>${fresh.length?rows(fresh,'A'):'<p class="note">No new artists here.</p>'}</div>
       <div class="card"><h3>Top albums</h3>${rows(tB,'B')}</div>
-      <div class="card"><h3>By month</h3><div class="mbars">${mks.map(k=>`<div title="${fmtH(mon.get(k))}"><span style="height:${mon.get(k)/mmax*100}%"></span>${new Date(Math.floor(k/12),k%12,1).toLocaleDateString(undefined,{month:'narrow'})}</div>`).join('')}</div></div>
-      <div class="card"><h3>Listening clock</h3><p class="sub">When you play music, by weekday and hour (your local time).</p><div class="heat">
+      <div class="card"><h3>By ${unit}</h3><div class="mbars">${mks.map(k=>{const lab=unit==='day'?new Date(from+k*DAY).toLocaleDateString(undefined,mks.length<=8?{weekday:'narrow'}:{day:'numeric'}):unit==='week'?'W'+(k+1):new Date(Math.floor(k/12),k%12,1).toLocaleDateString(undefined,{month:'narrow'});
+        const tip=unit==='day'?new Date(from+k*DAY).toLocaleDateString(undefined,{month:'short',day:'numeric'}):unit==='week'?'Week of '+new Date(from+k*7*DAY).toLocaleDateString(undefined,{month:'short',day:'numeric'}):new Date(Math.floor(k/12),k%12,1).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+        return `<div title="${esc(tip)}: ${fmtH(mon.get(k))}"><span style="height:${mon.get(k)/mmax*100}%"></span>${mks.length>20&&unit==='day'&&k%3?'':lab}</div>`}).join('')}</div></div>
+      <div class="card"><h3>Listening clock</h3><p class="sub">When you listen, by day and hour.</p><div class="heat">
         <span></span>${Array.from({length:24},(_,h)=>`<span style="text-align:center">${h%6===0?h:''}</span>`).join('')}
         ${heat.map((r,d)=>`<span>${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d]}</span>`+r.map(v=>`<i style="opacity:${(.06+v/hmax*.94).toFixed(2)}" title="${fmtH(v)}"></i>`).join('')).join('')}</div></div>
     </div>`:'<p class="lede">No plays in this period.</p>'}
   </div></section>`;
   $$('[data-wy]').forEach(b=>b.onclick=()=>{WY=b.dataset.wy;render()});
-  const sb=$('#storyBtn');if(sb)sb.onclick=()=>openStory(from,to,title,WY==='last12'?'The last 12 months':WY==='apple'?'Since you switched':'January to December '+WY);
+  const sb=$('#storyBtn');if(sb)sb.onclick=()=>openStory(from,to,title,label);
 }
 
 const E={range:'all',src:'',kind:'A',by:'ms',q:'',limit:100,open:null,from:'',to:''};
