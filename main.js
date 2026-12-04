@@ -4,6 +4,7 @@
 function render(){
   draws.length=0;ro.disconnect();
   const h=decodeURIComponent((location.hash||'#now').slice(1));
+  document.documentElement.dataset.view=h.split('/')[0]||'now';
   const views={connect:viewConnect,now:viewNow,overview:viewOverview,wrapped:viewWrapped,explore:viewExplore,discover:viewDiscover,data:viewData,start:viewStart,vibe:viewVibe,friends:viewFriends};
   let view=views[h]?h:'now',nav=view;
   if(h.startsWith('a/')){view='artist';nav='explore'}else if(h.startsWith('al/')){view='album';nav='explore'}else if(h.startsWith('f/')){view='friend';nav='friends'}

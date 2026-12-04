@@ -180,19 +180,19 @@ function viewExplore(){
   const ranges=[['all','All time'],['7','7 days'],['30','30 days'],['90','90 days'],['365','12 months'],...(IDX.switchT?[['apple','Since switch']]:[]),...IDX.years.slice().reverse().map(y=>[String(y),String(y)])];
   main.innerHTML=`<section class="band"><div class="wrap">
     <h1>Explore everything</h1><p class="lede">${fmtN(a.n)} plays and ${fmtH(a.ms)} in this view. Tap anything to open its page.</p>
-    <div class="ctl">
+    <div class="ctl xctl">
       <label class="f"><b>Period</b><select id="eR">${ranges.map(([v,l])=>`<option value="${v}" ${v===E.range?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
-      <label class="f"><b>Custom from / to</b><span class="dates"><input type="date" id="eF" aria-label="From" value="${esc(E.from)}"><input type="date" id="eT" aria-label="To" value="${esc(E.to)}"></span></label>
-      <label class="f"><b>Source</b><select id="eS"><option value="">All sources</option>${usedSrc().map(s=>`<option value="${s}" ${E.src===s?'selected':''}>${SRC[s].n}</option>`).join('')}</select></label>
-      <label class="f"><b>Search</b><input id="eQ" type="search" value="${esc(E.q)}" placeholder="Artist, song or album"></label>
+      <label class="f"><b>Platform</b><select id="eS"><option value="">Both</option>${usedSrc().map(s=>`<option value="${s}" ${E.src===s?'selected':''}>${SRC[s].n}</option>`).join('')}</select></label>
+      <label class="f xq"><b>Search</b><input id="eQ" type="search" value="${esc(E.q)}" placeholder="Artist, song or album"></label>
     </div>
+    <details class="xdates" ${E.from||E.to?'open':''}><summary>Custom dates</summary><span class="dates"><input type="date" id="eF" aria-label="From" value="${esc(E.from)}"><input type="date" id="eT" aria-label="To" value="${esc(E.to)}"></span></details>
     <div class="chips">${[['A','Artists'],['T','Songs'],['B','Albums']].map(([k,l])=>`<button class="sm ${E.kind===k?'on':''}" data-k="${k}">${l}</button>`).join('')}
       <span style="flex:1"></span>${[['ms','By time'],['n','By plays']].map(([k,l])=>`<button class="sm ${E.by===k?'on':''}" data-by="${k}">${l}</button>`).join('')}</div>
-    <div class="card" style="margin-top:16px;padding-block:8px"><table class="stack"><thead><tr><th class="n">#</th><th>${E.kind==='A'?'Artist':E.kind==='T'?'Song':'Album'}</th><th class="n">Plays</th><th class="n">Time</th><th class="n">First</th><th class="n">Last</th></tr></thead><tbody>
+    <div class="card" style="margin-top:16px;padding-block:8px"><table class="xtab"><thead><tr><th class="n">#</th><th>${E.kind==='A'?'Artist':E.kind==='T'?'Song':'Album'}</th><th class="n">Plays</th><th class="n">Time</th><th class="n">First</th><th class="n">Last</th></tr></thead><tbody>
     ${shown.map((o,i)=>{const nm=E.kind==='A'?aName(o.k):E.kind==='T'?o.p.k:o.p.b,sub=E.kind==='A'?'':aName(o.p.ak);
       const href=E.kind==='A'?artistHref(o.k):E.kind==='B'?albumHref(o.k):artistHref(o.p.ak);
       const art=E.kind==='A'?artistArt(o.k,'sm'):E.kind==='B'?albumArt(aName(o.p.ak),o.p.b,'sm'):songArt(aName(o.p.ak),o.p.k,o.p.b);
-      const r=`<tr class="click" data-href="${esc(href)}"><td class="n">${i+1}</td><td><div class="tcell">${art}<div><b>${esc(nm)}</b>${sub?`<br><small class="note">${esc(sub)}</small>`:''}</div></div><div class="segs">${segs(o,o.ms*max/(o[E.by]||1))}</div></td><td class="n">${fmtN(o.n)}</td><td class="n">${fmtH(o.ms)}</td><td class="n">${esc(fmtD(o.first))}</td><td class="n">${esc(fmtD(o.last))}</td></tr>`;
+      const r=`<tr class="click" data-href="${esc(href)}"><td class="n">${i+1}</td><td><div class="tcell">${art}<div><b>${esc(nm)}</b>${sub?`<br><small class="note">${esc(sub)}</small>`:''}</div></div><div class="segs">${segs(o,o.ms*max/(o[E.by]||1))}</div><small class="mmeta">${fmtN(o.n)} plays · ${fmtH(o.ms)} · ${esc(fmtD(o.first))}${fmtD(o.first)!==fmtD(o.last)?'–'+esc(fmtD(o.last)):''}</small></td><td class="n">${fmtN(o.n)}</td><td class="n">${fmtH(o.ms)}</td><td class="n">${esc(fmtD(o.first))}</td><td class="n">${esc(fmtD(o.last))}</td></tr>`;
       return r}).join('')}
     </tbody></table>${list.length>E.limit?`<p><button id="more">Show more (${fmtN(list.length-E.limit)} left)</button></p>`:''}</div>
   </div></section>`;

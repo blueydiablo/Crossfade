@@ -33,7 +33,7 @@ function viewNow(){
     <div class="np-tiles">
       <div class="tile"><small>Today</small><strong><span id="liveMins">${fmtN(s.mins)}</span><em> min</em></strong><span class="note">${fmtN(s.plays)} plays${s.yMins?` · yesterday ${fmtN(s.yMins)}`:''}</span></div>
       <div class="tile"><small>Streak</small><strong>${s.streak}<em> day${s.streak===1?'':'s'}</em></strong><span class="note">${s.streak?'in a row with music':'play something to start one'}</span></div>
-      <div class="tile"><small>Top today</small><strong class="ell">${s.topA?esc(aName(s.topA.k)):'—'}</strong><span class="note">${s.topA?fmtH(s.topA.ms):'nothing yet'}</span></div>
+      <div class="tile"><small>Top today</small><strong class="ell fitname" style="--len:${(nm=>{const L=nm.length,w=Math.max(...nm.split(/\s+/).map(x=>x.length));return Math.max(4,L>10?Math.max(w,Math.ceil(L/2)):L)})(s.topA?aName(s.topA.k):'—')}">${s.topA?esc(aName(s.topA.k)):'—'}</strong><span class="note">${s.topA?fmtH(s.topA.ms):'nothing yet'}</span></div>
     </div>
   </div></section>
   <section class="band" style="padding-top:0"><div class="wrap cols">
