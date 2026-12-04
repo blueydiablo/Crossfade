@@ -58,12 +58,12 @@ function applyTheme(id){
   const t=THEMES[id]||THEMES.crossfade,r=document.documentElement.style;
   for(const k of ['bg','card','ink','mute','line','soft'])r.setProperty('--'+k,`light-dark(${t.L[k]},${t.D[k]})`);
   r.setProperty('--vacc',t.acc);r.setProperty('--vacc2',t.acc2);
-  r.setProperty('--fd',`"${t.font}",Archivo,Inter,system-ui,sans-serif`);r.setProperty('--fw',t.w);
+  // Mixtape keeps its own type; the vibe sets the colours.
   r.setProperty('--hi',`light-dark(${t.L.ink},${t.D.ink})`);
   const id2='font-'+t.font.replace(/\s/g,'');
-  if(t.font!=='Archivo'&&!document.getElementById(id2)){const l=document.createElement('link');l.id=id2;l.rel='stylesheet';
+  if(false&&!document.getElementById(id2)){const l=document.createElement('link');l.id=id2;l.rel='stylesheet';
     l.href=`https://fonts.googleapis.com/css2?family=${encodeURIComponent(t.font)}:wght@${t.w}&display=swap`;document.head.appendChild(l)}
-  for(const m of $$('meta[name=theme-color]'))m.content=m.media.includes('dark')?t.D.bg:t.L.bg;
+  for(const m of $$('meta[name=theme-color]'))m.content=t.D.bg;
   document.documentElement.dataset.vibe=id;
 }
 const currentTheme=()=>prefs.themeChoice&&prefs.themeChoice!=='auto'?prefs.themeChoice:(prefs.vibe?.theme||'crossfade');

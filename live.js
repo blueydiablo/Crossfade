@@ -104,6 +104,7 @@ function vivid(r,g,b){ // push a sampled colour into a usable accent: saturated,
 
 /* ---------- mini player (shown on every screen except Now) ---------- */
 function paintMini(){
+  document.documentElement.classList.toggle('is-playing',!!LIVE.now);
   const el=$('#mini');if(!el)return;const n=LIVE.now;
   if(!n||curView()==='now'){el.hidden=true;document.body.classList.remove('has-mini');return}
   el.hidden=false;document.body.classList.add('has-mini');el.innerHTML=`<a href="#now">${n.b?albumArt(n.a,n.b,'sm'):artTile('t',n.a,n.k,'sm')}<span class="mi"><b>${esc(n.k)}</b><small>${esc(n.a)}</small></span><span class="eq" aria-label="Playing now"><i></i><i></i><i></i></span></a>`;
