@@ -33,11 +33,18 @@ function startRealtime(){
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'listens',filter:`user_id=eq.${USER.id}`},async payload=>{
       const p=serverListen(payload.new);if(RAW.X.some(x=>x.t===p.t&&x.k===p.k))return;
       RAW.X.push(p);RAW.X.sort((a,b)=>a.t-b.t);await kset('raw:X',RAW.X);rebuild();
-      if(['now','overview'].includes(curView()))render();else paintMini()})
+      if(['now','overview'].includes(curView()))render();else{paintMini();if(typeof histMaybeRefresh==='function')histMaybeRefresh()}})
     .on('postgres_changes',{event:'*',schema:'public',table:'now_playing'},payload=>{
       const row=payload.new&&payload.new.user_id?payload.new:null;if(!row)return;
       if(row.user_id===USER.id){HUB.serverNow=row;applyLiveNow()}
-      else{LIVE.friends.set(row.user_id,{row,at:Date.now()});if(curView()==='now')paintFriendsNow()}})
+      else{const old=LIVE.friends.get(row.user_id)?.row;LIVE.friends.set(row.user_id,{row,at:Date.now()});
+        const moved=!old||old.track!==row.track||old.playing!==row.playing;
+        if(moved&&typeof loadFriendsLast==='function')setTimeout(()=>loadFriendsLast(true).then(()=>{if(curView()==='now')paintFriendsNow()}).catch(()=>{}),4000);
+        const v=curView();
+        if(v==='now')paintFriendsNow();
+        else if(moved&&!isTyping()){const f=FR?.friends.find(x=>x.id===row.user_id);
+          if(v==='f'&&f&&decodeURIComponent(location.hash.slice(3))===f.profile.username){PV.recent.delete(f.id);viewProfile(f.profile.username)}
+          else if(v==='friends')render()}}})
     .subscribe(status=>{
       if(status==='SUBSCRIBED'){HUB.rtOK=Date.now();return}
       if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){ // dropped (common when a phone sleeps): rebuild it

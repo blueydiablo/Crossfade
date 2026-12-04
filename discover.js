@@ -49,7 +49,7 @@ async function influences(seeds){
 }
 function friendPicks(){
   if(!USER||!PROFILE||!FR?.friends?.length)return [];
-  let me;try{me=buildSummary()}catch(e){return []}
+  let me;try{me=myExtendedSummary()}catch(e){return []}
   const out=[];
   for(const f of FR.friends){if(!f.summary)continue;const c=compareTaste(me,f.summary),top=c.fromThem[0]?.w||1,nm=f.profile?.display_name||f.profile?.username||'a friend';
     for(const x of c.fromThem.slice(0,15))out.push({name:x.n,match:(x.w/top)*(.3+.7*c.score/100),who:nm})}

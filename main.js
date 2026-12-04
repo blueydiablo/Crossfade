@@ -17,7 +17,7 @@ function render(){
   paintMeBtn(view==='me');
   $('#demo').hidden=!META.demo;
   $('#fresh').textContent=P.length?'Through '+fmtDay(IDX.last):'';
-  const needsData=!['data','start','vibe','friends','friend','now','connect','me','saved'].includes(view);
+  const needsData=!['data','start','vibe','friends','friend','now','connect','me','saved','artist'].includes(view);
   if(!P.length&&needsData)main.innerHTML=emptyView();
   else if(view==='artist')viewArtist(h.slice(2));
   else if(view==='album')viewAlbum(h.slice(3));
@@ -82,3 +82,7 @@ function paintMeBtn(cur){
   for(const el of [hdr,$('#nav')])el&&el.addEventListener('focusin',()=>root.classList.remove('drift'));
   addEventListener('hashchange',()=>{root.classList.remove('drift');acc=0});
 })();
+// offline pill: you can still browse everything saved on this device
+(()=>{const set=()=>{const off=!navigator.onLine,p=$('#netPill');document.documentElement.classList.toggle('offline',off);if(p)p.hidden=!off;
+    if(!off&&set.was){toast('Back online');if(typeof resync==='function')resync('online')}set.was=off};
+  addEventListener('online',set);addEventListener('offline',set);set()})();

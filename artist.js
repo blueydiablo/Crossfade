@@ -106,7 +106,7 @@ const openPair=(artist,title)=>{const q=artist+' '+title;return `<a class="mini-
 function viewArtist(arg){
   stopPreview();
   const cut=arg.indexOf('/'),k=cut<0?arg:arg.slice(0,cut),hint=cut<0?'':arg.slice(cut+1);
-  const o=IDX?.art.get(k),name=o?aName(k):(hint||aName(k)),here=location.hash;
+  const o=IDX?.art.get(k),name=o?aName(k):(hint||aName(k).replace(/\b\p{L}/gu,c=>c.toUpperCase())),here=location.hash;
   if(AX.k!==k){Object.assign(AX,{k,d:null,cat:null,disc:'album',csort:'pop',cfilter:'all',cq:'',climit:80,hits:10,open:null})}
   const mine=mineMap(k);
   let you='';
@@ -175,6 +175,7 @@ function paintArtist(k,name,here){
   const d=AX.d;if(!d||location.hash!==here)return;
   const mine=mineMap(k),o=IDX?.art.get(k),wd=d.wd,dz=d.dz;
   /* hero */
+  const h1=$('.ax-id h1');if(h1&&dz?.name&&!o&&h1.textContent!==dz.name)h1.textContent=dz.name;
   if(dz?.pic){const pic=$('#axPic');if(pic&&!pic.dataset.set){pic.dataset.set=1;pic.innerHTML=`<span class="art xl round has" style="background-image:url('${esc(dz.pic)}')"></span>`}
     const hero=$('.ax-hero');if(hero&&!hero.style.getPropertyValue('--ax-img'))hero.style.setProperty('--ax-img',`url("${dz.pic}")`)}
   const start=wd?.inception||wd?.born?yearOf(wd.inception||wd.born):+(d.mb?.begin||0);

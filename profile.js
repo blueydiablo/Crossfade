@@ -185,11 +185,12 @@ function dedupeRecent(items,live){
   return out;
 }
 function recentBlock(items,live,first,isMe,allowed){
+  const more=Array.isArray(items)&&items.length>10&&!PV.allRecent;
   items=dedupeRecent(items,live);
   const tag=v=>/spotify/i.test(v||'')?'<span class="src-tag" style="--c:var(--sp)">SP</span>':/apple/i.test(v||'')?'<span class="src-tag" style="--c:var(--am)">AM</span>':'';
   return `<div class="card tracklist"><h2>${isMe?'Your recent plays':`${esc(first)}'s recent plays`} <small>LAST ${items?.length||0}</small></h2>
     ${live?`<div class="row art-row live-row timed"><span class="rk"><span class="eq"><i></i><i></i><i></i></span></span>${live.b?albumArt(live.a,live.b,'sm'):artTile('t',live.a,live.k,'sm')}<div class="nm"><b>${extLink(openUrlFor({via:live.via},live.a+' '+live.k),live.k)}</b><small>${artistLinkAny(live.a)} · playing now</small></div><span class="v">${tag(live.via)}${bmBtn(live.a,live.k,live.b,live.via,isMe?'Now playing':first+'\'s plays')}</span></div>`:''}
-    ${allowed===false?`<p class="note">${esc(first)} keeps their recent plays private.</p>`:items==null?'<p class="note">Loading…</p>':items.length?`<ol class="rows">${items.map(p=>`<li class="row art-row timed"><span class="rk">${esc(clockTime(p.t))}</span>${songArt(p.a,p.k,p.b)}<div class="nm"><b>${extLink(openUrlFor({via:p.v},p.a+' '+p.k),p.k)}</b><small>${artistLinkAny(p.a)} · ${esc(ago(p.t))}</small></div><span class="v">${tag(p.v)}${bmBtn(p.a,p.k,p.b,p.v,isMe?'Recent plays':first+'\'s plays')}</span></li>`).join('')}</ol>`:`<p class="note">No live plays yet. They appear here as ${isMe?'you':esc(first)} listen${isMe?'':'s'} on Spotify or Apple Music.</p>`}</div>`;
+    ${allowed===false?`<p class="note">${esc(first)} keeps their recent plays private.</p>`:items==null?'<p class="note">Loading…</p>':items.length?`<ol class="rows">${(more?items.slice(0,10):items).map(p=>`<li class="row art-row timed"><span class="rk">${esc(clockTime(p.t))}</span>${songArt(p.a,p.k,p.b)}<div class="nm"><b>${extLink(openUrlFor({via:p.v},p.a+' '+p.k),p.k)}</b><small>${artistLinkAny(p.a)} · ${esc(ago(p.t))}</small></div><span class="v">${tag(p.v)}${bmBtn(p.a,p.k,p.b,p.v,isMe?'Recent plays':first+'\'s plays')}</span></li>`).join('')}</ol>${more?`<button class="tl-more as-btn" id="pMoreRecent">Show all ${items.length} →</button>`:''}`:`<p class="note">No live plays yet. They appear here as ${isMe?'you':esc(first)} listen${isMe?'':'s'} on Spotify or Apple Music.</p>`}</div>`;
 }
 const clockTime=t=>{const d=new Date(t),today=startOfDay();return t>=today?d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function compatBlock(c,first){
@@ -200,6 +201,7 @@ function compatBlock(c,first){
 async function viewProfile(username){
   if(!USER||!PROFILE){location.hash='#friends';return}
   const isMe=!username||username===PROFILE.username;
+  if(PV.who!==(username||'me')){PV.who=username||'me';PV.allRecent=false}
   let f=null;
   if(!isMe){if(!FR)await loadFriends().catch(()=>null);f=FR?.friends.find(x=>x.profile.username===username);
     if(!f){main.innerHTML=`<section class="band"><div class="wrap"><h1>@${esc(username)}</h1><p class="lede">You're not friends yet, or they removed you.</p><p><a class="btn" href="#friends">Back to friends</a></p></div></section>`;return}}
@@ -249,6 +251,7 @@ async function viewProfile(username){
   const cb=$('#copyBlend');if(cb)cb.onclick=async()=>{try{await navigator.clipboard.writeText(old.blend.map(x=>`${x.t} — ${x.a}`).join('\n'));toast('Copied '+old.blend.length+' songs')}catch(e){toast('Copy failed')}};
   const uf=$('#unfriend');if(uf)uf.onclick=async e=>{if(e.target.dataset.sure){await removeFriendship(f.row.id);FR=null;location.hash='#friends'}else{e.target.dataset.sure=1;e.target.textContent='Tap again to remove'}};
   const pe=$('#pEdit');if(pe)pe.onclick=()=>{PV.edit=!PV.edit;viewProfile(username)};
+  const pm=$('#pMoreRecent');if(pm)pm.onclick=()=>{PV.allRecent=true;viewProfile(username)};
   const form=$('#pEditForm');
   if(form){
     const err=m=>{const e=$('#pErr');e.hidden=!m;e.textContent=m||''};

@@ -11,6 +11,7 @@ function nowFromLB(l){const m=l?.track_metadata;if(!m?.track_name)return null;co
 const nowKey=n=>n?normA(n.a)+'|'+normT(n.k):'';
 
 async function livePoll(){
+  if(!navigator.onLine){LIVE.err='';return} // the Offline pill says it; we resume on reconnect
   if(LIVE.polling)return;LIVE.polling=true;LIVE.tick++;
   try{
     let now=null;
@@ -33,7 +34,7 @@ async function livePoll(){
     LIVE.err='';
     if(changed){setAmbientFromNow();paintMini();if(curView()==='now')render()}
     else{paintLiveTicks()}
-  }catch(e){LIVE.err=e.status===404?'ListenBrainz user not found':'Live updates paused: '+(e.message||e)}
+  }catch(e){LIVE.err=e.status===404?'ListenBrainz user not found. Check the username on the Connections page.':!navigator.onLine||e.status===0?'':'Live updates hiccuped. Retrying automatically.'}
   finally{LIVE.polling=false}
 }
 function startLive(){

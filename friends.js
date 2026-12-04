@@ -44,14 +44,14 @@ function bindProfile(){
   f.onsubmit=async e=>{e.preventDefault();SIGN.err='';prefs.cloud=$('#pCloud').checked;prefs.share=$('#pShare').checked;await savePrefs();
     try{await saveProfile($('#pU').value,$('#pD').value);toast('Welcome, @'+PROFILE.username)}catch(err){SIGN.err=err.message}render()};
 }
-function friendAvatar(s,name,size='md'){const a=s?.all?.artists?.[0]?.[0];return a?artTile('a',a,'',size,true):`<span class="art ${size} round" style="--h:${hue(name)}"><i>${esc((name||'?').charAt(0).toUpperCase())}</i></span>`}
+function friendAvatar(s,name,size='md'){return `<span class="art ${size} round initial" style="--h:${hue(name||'?')}" aria-hidden="true"><i>${esc((name||'?').trim().charAt(0).toUpperCase())}</i></span>`}
 
 function viewFriends(){
   if(!USER||!PROFILE){
     main.innerHTML=`<section class="band"><div class="wrap narrow"><h1>Friends</h1><p class="lede">Compare taste, swap discoveries, and build blends with the people you listen with.</p><div style="margin-top:20px">${USER?profileCard():signInCard()}</div></div></section>`;
     USER?bindProfile():bindSignIn();return;
   }
-  const me=P.length?buildSummary():null;
+  const me=P.length?myExtendedSummary():null;
   main.innerHTML=`<section class="band"><div class="wrap">
     <div class="wtitle" style="margin-top:0"><div><h1>Friends</h1><p class="note" style="margin:6px 0 0">You're <b>@${esc(PROFILE.username)}</b></p></div>
       <div class="chips"><button id="invite">Invite someone</button></div></div>
@@ -70,7 +70,9 @@ function paintFriends(me){
     return `<a class="card friend" href="#f/${encodeURIComponent(f.profile.username)}">${avatarOf(f.profile,s,'lg')}
       <div><h3>${esc(name)}</h3><p class="note" style="margin:2px 0 8px">@${esc(f.profile.username)}${t?` · ${esc(t.name)}`:''}</p>
       ${c?`<div class="match"><b>${c.score}%</b><span>${esc(matchLabel(c.score))}</span></div>`:'<p class="note">No stats shared yet</p>'}
-      ${s?.year?.artists?.[0]?`<p class="note" style="margin:8px 0 0">Lately: ${esc(s.year.artists.slice(0,3).map(a=>a[0]).join(', '))}</p>`:''}</div></a>`}).join('');
+      ${(()=>{const n=friendNow(f.id),l=!n&&typeof friendLast==='function'?friendLast(f.id):null;
+        return n?`<p class="fr-live on"><span class="eq"><i></i><i></i><i></i></span><span>${esc(n.k)} · ${esc(n.a)}</span></p>`:l?.k?`<p class="fr-live"><span>Last played ${esc(l.k)} · ${esc(ago(l.t))}</span></p>`:''})()}
+      ${s?.month?.artists?.[0]||s?.year?.artists?.[0]?`<p class="note" style="margin:6px 0 0">Lately: ${esc((s.month?.artists?.length?s.month:s.year).artists.slice(0,3).map(a=>a[0]).join(', '))}</p>`:''}</div></a>`}).join('');
   box.innerHTML=`${FR.incoming.length?`<div class="card" style="margin-bottom:16px"><h3>Friend requests</h3>${FR.incoming.map(x=>`<div class="reqrow"><span><b>${esc(x.profile.display_name||x.profile.username)}</b> <span class="note">@${esc(x.profile.username)}</span></span><span class="chips"><button class="sm on" data-acc="${x.row.id}">Accept</button><button class="sm" data-del="${x.row.id}">Decline</button></span></div>`).join('')}</div>`:''}
     ${FR.friends.length?`<div class="friends">${cards}</div>`:`<div class="card"><h3>No friends yet</h3><p class="sub">Tap “Invite someone” to send a friend your link, or add them by username. Once you've both accepted, you'll see how your taste lines up.</p></div>`}
     ${FR.outgoing.length?`<p class="note" style="margin-top:16px">Waiting for: ${FR.outgoing.map(x=>`@${esc(x.profile.username)} <button class="sm" data-del="${x.row.id}" style="min-height:28px">cancel</button>`).join(' ')}</p>`:''}`;

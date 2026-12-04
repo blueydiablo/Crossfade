@@ -779,3 +779,25 @@ header#top .gear[aria-current=page]{background:#fff;color:#0b0b0c;border-color:#
   #nav a[aria-current=page]::after{transform:scaleX(1)}
   #nav a::before{display:none}
 }
+
+/* ---------- final polish ---------- */
+/* bigger tap areas for song and artist links inside rows, without changing the layout */
+.row .nm a,.hit .nm a,.bm-row .nm a{padding-block:8px}
+.row .nm small a{padding-block:6px}
+/* avatar initials */
+.art.initial{background:linear-gradient(135deg,hsl(var(--h) 55% 45%),hsl(calc(var(--h) + 40) 55% 32%));color:#fff}
+/* friends page: live / last played line */
+.fr-live{display:flex;align-items:center;gap:8px;margin:8px 0 0;font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.03em;color:var(--mute);min-width:0}
+.fr-live span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.fr-live.on{color:var(--sp)}.fr-live .eq{flex:none}
+.card.friend>div{min-width:0}
+/* "show all" as a button that looks like the tracklist link */
+.tl-more.as-btn{all:unset;display:block;margin-top:12px;font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--paper-ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tl-more.as-btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* offline pill */
+.net-pill{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);z-index:30;padding:6px 12px;background:#f5a524;color:#0b0b0c;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.net-pill[hidden]{display:none}
+/* keyboard focus everywhere */
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tl-more{padding-block:10px;margin-top:4px}
+.hsum a.lnk{padding-block:6px}
