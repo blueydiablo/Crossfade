@@ -184,13 +184,31 @@ function dedupeRecent(items,live){
   }
   return out;
 }
+// A small now-playing player at the top of a profile: the song they're on (or last played), cleanly.
+function playerBlock(live,last,first,isMe,allowed){
+  const x=live||last;if(!x?.k||(allowed===false&&!live))return '';
+  const plat=platOf({via:x.via}),pc=plat==='spotify'?'var(--sp)':'var(--am)',pn=plat==='spotify'?'Spotify':'Apple Music';
+  let bar='';
+  if(live&&live.dur&&live.started){const el=Math.max(0,Date.now()-live.started),pct=Math.min(100,el/live.dur*100),left=Math.max(0,live.dur-el);
+    bar=`<div class="fp-bar"><i style="--from:${pct.toFixed(1)}%;animation-duration:${Math.round(left)}ms"></i></div><span class="fp-time">${fmtDur(live.dur)}</span>`}
+  const who=isMe?'You':esc(first);
+  return `<div class="fp-player${live?' on':''}" style="--pc:${pc}">
+    <div class="fp-bg" aria-hidden="true">${x.b?albumArt(x.a,x.b,'fill'):artTile('t',x.a,x.k,'fill')}</div>
+    <div class="fp-row">${x.b?albumArt(x.a,x.b,'lg'):artTile('t',x.a,x.k,'lg')}
+      <div class="fp-meta"><small>${live?`<span class="eq"><i></i><i></i><i></i></span>${who} ${isMe?'are':'is'} listening · ${pn}`:`Last played${x.ended?' '+esc(ago(x.ended)):''} · ${pn}`}</small>
+        <b>${esc(x.k)}</b><span>${artistLinkAny(x.a)}${x.b?` · ${esc(x.b)}`:''}</span>
+        ${bar?`<div class="fp-prog">${bar}</div>`:''}
+        <div class="fp-acts"><a class="btn sm on" href="${esc(openUrlFor({via:x.via},x.a+' '+x.k))}" target="_blank" rel="noopener">Open in ${pn} ↗</a>${bmBtn(x.a,x.k,x.b,x.via,isMe?'Now playing':first+'\'s plays')}</div>
+      </div></div></div>`;
+}
 function recentBlock(items,live,first,isMe,allowed){
   const more=Array.isArray(items)&&items.length>10&&!PV.allRecent;
   items=dedupeRecent(items,live);
   const tag=v=>/spotify/i.test(v||'')?'<span class="src-tag" style="--c:var(--sp)">SP</span>':/apple/i.test(v||'')?'<span class="src-tag" style="--c:var(--am)">AM</span>':'';
-  return `<div class="card tracklist"><h2>${isMe?'Your recent plays':`${esc(first)}'s recent plays`} <small>LAST ${items?.length||0}</small></h2>
-    ${live?`<div class="row art-row live-row timed"><span class="rk"><span class="eq"><i></i><i></i><i></i></span></span>${live.b?albumArt(live.a,live.b,'sm'):artTile('t',live.a,live.k,'sm')}<div class="nm"><b>${extLink(openUrlFor({via:live.via},live.a+' '+live.k),live.k)}</b><small>${artistLinkAny(live.a)} · playing now</small></div><span class="v">${tag(live.via)}${bmBtn(live.a,live.k,live.b,live.via,isMe?'Now playing':first+'\'s plays')}</span></div>`:''}
-    ${allowed===false?`<p class="note">${esc(first)} keeps their recent plays private.</p>`:items==null?'<p class="note">Loading…</p>':items.length?`<ol class="rows">${(more?items.slice(0,10):items).map(p=>`<li class="row art-row timed"><span class="rk">${esc(clockTime(p.t))}</span>${songArt(p.a,p.k,p.b)}<div class="nm"><b>${extLink(openUrlFor({via:p.v},p.a+' '+p.k),p.k)}</b><small>${artistLinkAny(p.a)} · ${esc(ago(p.t))}</small></div><span class="v">${tag(p.v)}${bmBtn(p.a,p.k,p.b,p.v,isMe?'Recent plays':first+'\'s plays')}</span></li>`).join('')}</ol>${more?`<button class="tl-more as-btn" id="pMoreRecent">Show all ${items.length} →</button>`:''}`:`<p class="note">No live plays yet. They appear here as ${isMe?'you':esc(first)} listen${isMe?'':'s'} on Spotify or Apple Music.</p>`}</div>`;
+  const last=live?null:(isMe?(LIVE.last||(P.length?{a:aName(P.at(-1).ak),k:P.at(-1).k,b:P.at(-1).b,via:SRC[P.at(-1).s]?.n,ended:P.at(-1).t}:null))
+    :(PV.lastFor?(fl=>fl?.k?{a:fl.a,k:fl.k,b:fl.b,via:fl.v,ended:fl.t}:null)(friendLast(PV.lastFor)):null)||(Array.isArray(items)&&items[0]?{a:items[0].a,k:items[0].k,b:items[0].b,via:items[0].v,ended:items[0].t}:null));
+  return `<div class="fp-col">${playerBlock(live,last,first,isMe,allowed)}<div class="card tracklist"><h2>${isMe?'Your recent plays':`${esc(first)}'s recent plays`} <small>LAST ${items?.length||0}</small></h2>
+    ${allowed===false?`<p class="note">${esc(first)} keeps their recent plays private.</p>`:items==null?'<p class="note">Loading…</p>':items.length?`<ol class="rows">${(more?items.slice(0,10):items).map(p=>`<li class="row art-row timed"><span class="rk">${esc(clockTime(p.t))}</span>${songArt(p.a,p.k,p.b)}<div class="nm"><b>${extLink(openUrlFor({via:p.v},p.a+' '+p.k),p.k)}</b><small>${artistLinkAny(p.a)} · ${esc(ago(p.t))}</small></div><span class="v">${tag(p.v)}${bmBtn(p.a,p.k,p.b,p.v,isMe?'Recent plays':first+'\'s plays')}</span></li>`).join('')}</ol>${more?`<button class="tl-more as-btn" id="pMoreRecent">Show all ${items.length} →</button>`:''}`:`<p class="note">No live plays yet. They appear here as ${isMe?'you':esc(first)} listen${isMe?'':'s'} on Spotify or Apple Music.</p>`}</div></div>`;
 }
 const clockTime=t=>{const d=new Date(t),today=startOfDay();return t>=today?d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function compatBlock(c,first){
@@ -212,7 +230,8 @@ async function viewProfile(username){
   const me=P.length?myExtendedSummary():null;
   const t=THEMES[s?.vibe?.theme]||null,platH=s?.plat?(s.plat.S+s.plat.A):0;
   const c=!isMe&&s&&me?compat(me,s,name):null,old=!isMe&&s&&me?compareTaste(me,s,'all'):null;
-  const live=isMe?LIVE.now:friendNow(f.id);
+  const live=isMe?LIVE.now:friendNow(f.id);PV.lastFor=isMe?null:f.id;
+  if(!isMe&&typeof loadFriendsLast==='function')loadFriendsLast().catch(()=>{});
   const recentKey=isMe?'me':f.id;
   let recent=isMe?P.slice(-30).reverse().map(p=>({t:p.t,a:aName(p.ak),k:p.k,b:p.b,v:p.s==='S'?'Spotify':p.s==='A'?'Apple Music':p.v})):PV.recent.get(recentKey)?.items;
   const allowed=isMe?true:PV.recent.get(recentKey)?.allowed;

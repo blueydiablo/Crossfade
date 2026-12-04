@@ -49,12 +49,42 @@ const curView=()=>{const h=decodeURIComponent((location.hash||'#now').slice(1));
 
 /* ---------- live numbers ---------- */
 function startOfDay(t=Date.now()){const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()}
+// Today's numbers. The heavy parts (streaks, your usual day, this day in past years) are worked out
+// once a minute or when a play arrives; only the minutes counter ticks every second.
+let TS={key:'',v:null};
+function dayStats(){
+  const now=Date.now(),sod=startOfDay(),key=P.length+'|'+Math.floor(now/60000)+'|'+sod;
+  if(TS.key===key)return TS.v;
+  const i0=lbT(sod),today=P.slice(i0),todayAgg=agg({from:sod}),yest=agg({from:startOfDay(sod-DAY/2),to:sod});
+  // hours of today
+  const hours=Array(24).fill(0);for(const p of today)hours[new Date(p.t).getHours()]+=msOf(p);
+  // streaks: current, best, and the last 7 days
+  const days=new Set();for(const p of P)days.add(startOfDay(p.t));
+  let streak=0,d=sod;if(!days.has(d))d=startOfDay(d-DAY/2);while(days.has(d)){streak++;d=startOfDay(d-DAY/2)}
+  let best=0,run=0,prev=0;for(const x of [...days].sort((a,b)=>a-b)){run=prev&&Math.round((x-prev)/DAY)===1?run+1:1;if(run>best)best=run;prev=x}
+  const week=[];for(let k=6;k>=0;k--){const t=startOfDay(sod-k*DAY+DAY/2);week.push({on:days.has(t),label:new Date(t).toLocaleDateString(undefined,{weekday:'narrow'}),today:k===0})}
+  // your usual: the same weekday over the last 8 weeks, up to this time of day
+  const since=now-sod;let usual=0,n=0;
+  for(let w=1;w<=8;w++){const ds=startOfDay(sod-w*7*DAY+DAY/2);if(ds<(IDX?.first||0))break;usual+=agg({from:ds,to:ds+since}).ms;n++}
+  usual=n?usual/n:0;
+  // top artist today, and the song on repeat
+  const topA=topN(todayAgg.A,'ms',1,true)[0]||null,rep=topN(todayAgg.T,'n',1,true)[0];
+  const topSong=topA?topN(agg({from:sod,ak:topA.k}).T,'n',1,true)[0]:null;
+  // new to you today: artists heard for the first time today
+  const fresh=[...todayAgg.A.keys()].filter(k=>k!=='?'&&IDX?.art.get(k)?.first>=sod);
+  // this day in past years
+  const ago=[];const dt=new Date(sod);
+  for(let y=1;y<=20;y++){const s=new Date(dt);s.setFullYear(dt.getFullYear()-y);const st=s.getTime();if(st<(IDX?.first||Infinity)-DAY)break;
+    const a=agg({from:st,to:st+DAY});if(a.n>=3){const ta=topN(a.A,'ms',1,true)[0];if(ta)ago.push({y,year:s.getFullYear(),k:ta.k,ms:ta.ms,n:a.n})}}
+  const otd=ago.length?(ago.length>1?ago.at(-1):ago[0]):null;
+  const split={S:todayAgg.bySrc.S||0,A:(todayAgg.bySrc.A||0)+(todayAgg.bySrc.B||0)};
+  TS={key,v:{ms:todayAgg.ms,plays:todayAgg.n,yMins:yest.ms/6e4,hours,streak,best,week,usual,topA,topShare:topA&&todayAgg.ms?topA.ms/todayAgg.ms:0,
+    topSong,rep:rep&&rep.n>=3?rep:null,fresh,otd,split,songs:todayAgg.T.size,artists:todayAgg.A.size}};
+  return TS.v;
+}
 function liveStats(){
-  const today=agg({from:startOfDay()}),yest=agg({from:startOfDay()-DAY,to:startOfDay()});
-  const days=new Set();for(let i=P.length-1;i>=0&&P[i].t>Date.now()-400*DAY;i--)days.add(startOfDay(P[i].t));
-  let streak=0,d=startOfDay();if(!days.has(d))d-=DAY;while(days.has(d)){streak++;d-=DAY}
-  const nowMs=LIVE.now?Math.min(Date.now()-LIVE.since,LIVE.now.dur||Infinity):0;
-  return {mins:(today.ms+nowMs)/6e4,plays:today.n,yMins:yest.ms/6e4,streak,topA:topN(today.A,'ms',1,true)[0]};
+  const s=dayStats(),nowMs=LIVE.now?Math.max(0,Math.min(Date.now()-LIVE.since,LIVE.now.dur||Infinity)):0;
+  return {...s,mins:(s.ms+nowMs)/6e4};
 }
 function paintLiveTicks(){
   const s=liveStats(),m=$('#liveMins');if(m)m.textContent=fmtN(s.mins);
