@@ -384,3 +384,5 @@ nav a[aria-current=page]{background:var(--acc);color:#0b0b0c}
 
 /* the Crossfade mark, back in the top bar */
 .brand i{display:block;width:34px;height:18px;border-radius:9px;background:linear-gradient(90deg,var(--sp),var(--am));flex:none}
+
+@media(max-width:420px){.tape-long{display:none}}
